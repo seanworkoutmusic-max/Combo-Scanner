@@ -47,7 +47,7 @@ const ComboRow = ({ c, i, p, tracked, onBet }) => (
     <td className="py-2.5 px-4 text-right">
       <a data-testid={`front-run-bet-${i}`} href={kalshiComboUrl(c.combo_ticker, c.ticker)} target="_blank" rel="noreferrer"
         onClick={() => !tracked && onBet(c, p)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
-        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-black transition-[background-color,transform] ${tracked ? "bg-[#00D992]/70" : "bg-[#00D992] hover:bg-[#00C483] hover:-translate-y-px"}`}>
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-black transition-[background-color,transform] ${tracked ? "bg-white/60" : "bg-white hover:bg-slate-200 hover:-translate-y-px"}`}>
         {tracked && <Check className="h-3.5 w-3.5" />}Bet<ExternalLink className="h-3.5 w-3.5" /></a>
     </td>
   </tr>
@@ -117,7 +117,7 @@ export const LineupPanel = ({ r, g, settings }) => {
             <div className="text-xs text-slate-400">6+ reb & 6+ ast combos for these starters, priced against the devigged books before Kalshi adjusts</div>
           </div>
           <button data-testid="rescan-lines-btn" onClick={scan} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#00D992] px-4 py-2 text-sm font-bold text-black hover:bg-[#00C483] disabled:opacity-60 transition-colors">
+            className="inline-flex items-center gap-2 btn-shine btn-gold rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-60 transition-colors">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Scanning…" : "Rescan lines"}
           </button>
         </div>

@@ -104,7 +104,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
       <td className="py-3 px-4 text-right">
         <a data-testid={`bet-link-${slug}`} href={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} target="_blank" rel="noopener noreferrer"
           onClick={() => !tracked && onTrack(r)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#00D992] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#00C483] hover:-translate-y-px transition-[background-color,transform]">Bet<ExternalLink className="h-3.5 w-3.5" /></a>
+          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-slate-200 hover:-translate-y-px transition-[background-color,transform]">Bet<ExternalLink className="h-3.5 w-3.5" /></a>
       </td>
     </tr>
   );
