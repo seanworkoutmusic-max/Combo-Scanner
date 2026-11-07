@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the 'Bet button also tracks the bet' feature on the Injuries front-run panel and the SGP Scanner, plus the Bet Tracker link. Injuries: expanding DEN@IND (DeRozan) loaded 4 front-run rows. Clicking front-run-bet-0 opened the exact Kalshi combo URL (kxmvecrosscategory/combo/...?marketTicker=...) in a new tab, showed the toast 'Tracked Cameron Johnson 6+ reb + 6+ ast', and turned the button green with a check (title 'Already tracked'). POST /api/bets stored combo '6+ Rebounds & 6+ Assists', legs with ticker/market/threshold, combo_ticker and game_code 26NOV07DENIND. Clicking again made no duplicate (bet count stayed the same). Collapsing and re-expanding the row still showed it as tracked. Scanner: one 'Scan all' returned 2 rows within about 10s. Clicking bet-link-alperen-sengun opened the Kalshi combo URL in a new tab, showed the toast 'Tracked Alperen Sengun · 10+ Points & 10+ Rebounds & 10+ Assists', and the bet was saved with combo_ticker. Bet Tracker /bets listed both new bets, and bet-game-link-{id} uses the combo URL (bets without combo_ticker fall back to the game props page). Both UI-created bets and all pytest bets were deleted. The 2 bets that existed beforehand (AJ Dybantsa, Alex Sarr) were left untouched.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/bets", "issue": "No server-side duplicate check (same game_code + leg tickers). Duplicates are only blocked by front-end state, so a double-click before state updates or two open tabs can create duplicate bets."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DDScanner Row", "issue": "Clicking Bet tracks the bet, but the row is removed from the board right away because of the existing 'tracked plays leave the board' filter in `shown`. The user never sees track-bet-{slug} change to a check as the spec says. Decide on one behavior: keep the row with the check, or keep removing it and update the spec.", "selector": "[data-testid='track-bet-{slug}']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Bet Tracker", "issues": ["The subtitle still says 'Today's combos you added with + on the TD Scanner'. Bets can now also come from the Bet buttons on the Scanner and the Injuries page, so the copy is out of date.", "The Kalshi price in the tracker is the raw price (e.g. +931 / +7592), while the Scanner and Injuries rows show the price including fees (+870 / +7095). Users may read this as a mismatch."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_bet_tracking_api.py", "/app/test_reports/pytest/pytest_bet_tracking.xml"],
+  "action_items": [
+    "Optional: add server-side dedupe in POST /api/bets (return the existing bet if game_code + leg tickers already exist)",
+    "Decide on the Scanner behavior after Bet: the row disappears instead of showing a checked track-bet button",
+    "Update the Bet Tracker subtitle copy"
+  ],
+  "critical_code_review_comments": [
+    "LineupPanel onBet sends c.legs as-is. The backend already reduces legs to ticker/market/threshold, so this is safe.",
+    "In LineupPanel the game_label is built as `${g.away} @ ${g.home}` while older bets use 'X vs Y'. Display only, so harmless.",
+    "Both Bet anchors use onClick with `!tracked && onBet(...)`. The new tab opens synchronously and is not blocked by the async addBet. Good."
+  ],
+  "updated_files": ["/app/backend/tests/test_bet_tracking_api.py"],
+  "success_rate": {"backend": "100% (4/4)", "frontend": "100% of the requested flows. One spec deviation: the scanner row is removed instead of showing a check."},
+  "seed_data_creation": "Created and then deleted: bets 6aef82cdf8c3d4a310e1477a (Cameron Johnson) and 6aef82fff8c3d4a310e1477b (Alperen Sengun), plus the TEST_Player bets from pytest. No test data remains.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Injuries row injury-row-denind-demar-derozan reliably gives front-run rows. Scanner 'Scan all' returned rows in about 10s (1 heavy scan used). Bets created on the scanner leave the board. Run pytest without -p flags (pytest.ini uses xdist)."
+}

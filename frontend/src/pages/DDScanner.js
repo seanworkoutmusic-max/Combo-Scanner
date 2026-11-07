@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RefreshCw, ExternalLink, Plus, Check, Search, ArrowUpRight } from "lucide-react";
+import { RefreshCw, ExternalLink, Plus, Check, Search } from "lucide-react";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -104,7 +104,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
       <td className="py-3 px-4 text-right">
         <a data-testid={`bet-link-${slug}`} href={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} target="_blank" rel="noopener noreferrer"
           onClick={() => !tracked && onTrack(r)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/10 transition-colors">Bet<ArrowUpRight className="h-3 w-3" /></a>
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#00D992] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#00C483] hover:-translate-y-px transition-[background-color,transform]">Bet<ExternalLink className="h-3.5 w-3.5" /></a>
       </td>
     </tr>
   );

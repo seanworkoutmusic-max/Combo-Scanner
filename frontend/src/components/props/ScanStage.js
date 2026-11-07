@@ -24,7 +24,7 @@ export const ScanReady = ({ onScan, games }) => (
           Pick your combos in the filter, then we scan every game for live Kalshi combo prices against the sportsbooks.
         </p>
         <button data-testid="scanner-scan-btn" onClick={onScan}
-          className="mt-6 inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-white text-slate-950 text-base font-bold hover:bg-slate-200 hover:-translate-y-0.5 transition-[background-color,transform]">
+          className="mt-6 inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-[#00D992] text-black text-base font-bold hover:bg-[#00C483] hover:-translate-y-0.5 transition-[background-color,transform]">
           <Sparkles className="h-4 w-4" /> Scan all {games ? `${games} ` : ""}games
         </button>
       </div>

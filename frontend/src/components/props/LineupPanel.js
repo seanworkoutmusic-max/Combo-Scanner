@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowUpRight, Check, RefreshCw } from "lucide-react";
+import { ExternalLink, Check, RefreshCw } from "lucide-react";
 import { postInjuryLines, getBets, addBet, errMsg } from "../../lib/api";
 import { getStake } from "../../pages/BetTracker";
 import { kalshiComboUrl, evPct } from "../../lib/slip";
@@ -47,8 +47,8 @@ const ComboRow = ({ c, i, p, tracked, onBet }) => (
     <td className="py-2.5 px-4 text-right">
       <a data-testid={`front-run-bet-${i}`} href={kalshiComboUrl(c.combo_ticker, c.ticker)} target="_blank" rel="noreferrer"
         onClick={() => !tracked && onBet(c, p)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
-        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${tracked ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-400" : "border-slate-600 text-white hover:bg-white/10"}`}>
-        {tracked && <Check className="h-3 w-3" />}Bet<ArrowUpRight className="h-3 w-3" /></a>
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-black transition-[background-color,transform] ${tracked ? "bg-[#00D992]/70" : "bg-[#00D992] hover:bg-[#00C483] hover:-translate-y-px"}`}>
+        {tracked && <Check className="h-3.5 w-3.5" />}Bet<ExternalLink className="h-3.5 w-3.5" /></a>
     </td>
   </tr>
 );
@@ -117,7 +117,7 @@ export const LineupPanel = ({ r, g, settings }) => {
             <div className="text-xs text-slate-400">6+ reb & 6+ ast combos for these starters, priced against the devigged books before Kalshi adjusts</div>
           </div>
           <button data-testid="rescan-lines-btn" onClick={scan} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-60 transition-colors">
+            className="inline-flex items-center gap-2 rounded-lg bg-[#00D992] px-4 py-2 text-sm font-bold text-black hover:bg-[#00C483] disabled:opacity-60 transition-colors">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Scanning…" : "Rescan lines"}
           </button>
         </div>
