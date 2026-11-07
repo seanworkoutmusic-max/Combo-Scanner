@@ -50,6 +50,7 @@ class BetIn(BaseModel):
     books: Dict[str, Optional[int]] = {}
     ev: Optional[float] = None
     stake: float = Field(gt=0, le=100000)
+    combo_ticker: Optional[str] = None
 
 
 class Bet(BaseDocument, BetIn):

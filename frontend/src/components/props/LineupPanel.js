@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { postInjuryLines, errMsg } from "../../lib/api";
-import { kalshiGameUrl, evPct } from "../../lib/slip";
+import { kalshiComboUrl, evPct } from "../../lib/slip";
 import { fairFrom } from "../../pages/DDScanner";
 import { fmtAmerican, probToAmerican, kalshiFee } from "../../lib/ev";
 import { PlayerPhoto } from "./PlayerPhoto";
@@ -42,7 +42,7 @@ const ComboRow = ({ c, i, p }) => (
     <td className="py-2.5 px-4 text-right text-slate-400">{odds(c.fair)}</td>
     <td className={`py-2.5 px-4 text-right font-bold ${c.ev > 0 ? "text-emerald-400" : "text-slate-400"}`}>{pct(c.ev)}</td>
     <td className="py-2.5 px-4 text-right">
-      <a data-testid={`front-run-bet-${i}`} href={kalshiGameUrl(c.ticker)} target="_blank" rel="noreferrer"
+      <a data-testid={`front-run-bet-${i}`} href={kalshiComboUrl(c.combo_ticker, c.ticker)} target="_blank" rel="noreferrer"
         className="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/10 transition-colors">Bet<ArrowUpRight className="h-3 w-3" /></a>
     </td>
   </tr>

@@ -12,7 +12,7 @@ const parseOdds = (v) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Nu
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { GameLabel } from "../components/props/TeamLogo";
 import { PriceTag } from "../components/props/MarketList";
-import { kalshiGameUrl, americanToProb, devigOneSided, evPct } from "../lib/slip";
+import { kalshiComboUrl, americanToProb, devigOneSided, evPct } from "../lib/slip";
 
 const BOOKS = [["fd", "FanDuel"], ["dk", "DraftKings"]];
 const SGP_BOOKS = [["fd", "FanDuel"], ["dk", "DraftKings"], ["fan", "Fanatics"], ["mgm", "BetMGM"], ["hr", "Hard Rock"]];
@@ -85,7 +85,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
         </div>
       </td>
       <td className="py-3 px-4 text-right text-sm font-semibold text-slate-300 whitespace-nowrap">
-        <a data-testid={`game-link-${slug}`} href={kalshiGameUrl(legs[0].ticker)} target="_blank" rel="noopener noreferrer"
+        <a data-testid={`game-link-${slug}`} href={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 hover:text-white transition-colors">
           <GameLabel code={r.game.code} size={16} /><ExternalLink className="h-3 w-3 text-slate-500" />
         </a>
@@ -207,7 +207,7 @@ export default function DDScanner({ settings }) {
         player: r.name, team: r.team, headshot: r.headshot, game_code: r.game.code, game_label: r.game.label, combo: c.name,
         legs: c.legs.map((l) => ({ ticker: l.ticker, market: l.market, threshold: l.threshold })),
         price: r.price, books: { ...r.books, ...Object.fromEntries(Object.entries(r.sgp || {}).map(([b, v]) => [`${b}_sgp`, v])) },
-        ev: r.ev, stake: getStake(),
+        ev: r.ev, stake: getStake(), combo_ticker: c.live?.market_ticker || null,
       });
       toast.success(`Tracked ${r.name} · ${c.name}`);
     } catch (e) {

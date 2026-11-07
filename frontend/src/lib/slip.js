@@ -57,4 +57,10 @@ export const kalshiGameUrl = (ticker) => {
   if (!m || !NICK[m[1]] || !NICK[m[2]]) return "https://kalshi.com/combos/basketball/nba";
   return `https://kalshi.com/combos/games/${slugTeam(m[1])}-at-${slugTeam(m[2])}/props`;
 };
+// One-click link to the exact Kalshi combo market (falls back to the game's combos page)
+export const kalshiComboUrl = (comboTicker, legTicker) => {
+  if (!comboTicker) return kalshiGameUrl(legTicker);
+  const event = comboTicker.split("-").slice(0, 2).join("-");
+  return `https://kalshi.com/markets/kxmvecrosscategory/combo/${event}?marketTicker=${comboTicker}`;
+};
 export const legOver = (l) => (l.threshold ? `Over ${l.threshold - 0.5}` : "Yes");

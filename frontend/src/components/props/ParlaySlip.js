@@ -2,7 +2,7 @@ import { Trash2, ExternalLink } from "lucide-react";
 import { BookOdds } from "./BookOdds";
 import { PriceTag } from "./MarketList";
 import { PlayerPhoto } from "./PlayerPhoto";
-import { americanToProb, avg, devigOneSided, evPct, legOver, kalshiGameUrl } from "../../lib/slip";
+import { americanToProb, avg, devigOneSided, evPct, legOver, kalshiComboUrl } from "../../lib/slip";
 
 const valid = (p) => p != null && p > 0 && p < 1;
 
@@ -45,7 +45,7 @@ export const ParlaySlip = ({ legs, combo, odds, setOdds, settings, format, remov
         <div className="px-3 py-3 border-t border-slate-800 space-y-2.5">
           <a
             data-testid="bet-on-kalshi-btn"
-            href={kalshiGameUrl(legs[0]?.ticker)}
+            href={kalshiComboUrl(live?.market_ticker, legs[0]?.ticker)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 w-full h-10 rounded bg-white text-slate-950 text-sm font-bold tracking-widest uppercase hover:bg-slate-200 transition-colors"

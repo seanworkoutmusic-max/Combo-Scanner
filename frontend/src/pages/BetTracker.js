@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ClipboardList, ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
 import { getBets, gradeBets, deleteBet, errMsg } from "../lib/api";
-import { kalshiGameUrl } from "../lib/slip";
+import { kalshiComboUrl } from "../lib/slip";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { GameLabel } from "../components/props/TeamLogo";
 import { PriceTag } from "../components/props/MarketList";
@@ -43,7 +43,7 @@ const BetRow = ({ b, live, onDelete }) => {
         </div>
       </td>
       <td className="py-3 px-4 text-sm font-semibold text-slate-300 whitespace-nowrap">
-        <a data-testid={`bet-game-link-${b.id}`} href={kalshiGameUrl(b.legs?.[0]?.ticker)} target="_blank" rel="noopener noreferrer"
+        <a data-testid={`bet-game-link-${b.id}`} href={kalshiComboUrl(b.combo_ticker, b.legs?.[0]?.ticker)} target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 hover:text-white transition-colors">
           <GameLabel code={b.game_code} size={15} /><ExternalLink className="h-3 w-3 text-slate-500" />
         </a>

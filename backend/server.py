@@ -278,7 +278,8 @@ async def injuries_lines(req: LineupReq):
             t.cancel()
     for c, s in zip(combos, sgps):
         c["sgp"] = s
-        c["price"] = ((c.get("live") or _last_quote.get(frozenset(l["ticker"] for l in c["legs"]))) or {}).get("yes_price")
+        q = (c.get("live") if (c.get("live") or {}).get("yes_price") else _last_quote.get(frozenset(l["ticker"] for l in c["legs"]))) or c.get("live") or {}
+        c["price"], c["combo_ticker"] = q.get("yes_price"), q.get("market_ticker")
         ab = {"Points": "pts", "Rebounds": "reb", "Assists": "ast"}
         c["name"] = " + ".join(f"{'' if k and l['key'] == c['legs'][k - 1]['key'] else l['player'] + ' '}{l['threshold']}+ {ab[l['market']]}"
                                for k, l in enumerate(c["legs"]))
