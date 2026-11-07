@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
-import { postInjuryLines, errMsg } from "../../lib/api";
+import { ArrowUpRight, Check, RefreshCw } from "lucide-react";
+import { postInjuryLines, getBets, addBet, errMsg } from "../../lib/api";
+import { getStake } from "../../pages/BetTracker";
 import { kalshiComboUrl, evPct } from "../../lib/slip";
 import { fairFrom } from "../../pages/DDScanner";
 import { fmtAmerican, probToAmerican, kalshiFee } from "../../lib/ev";
@@ -35,7 +36,9 @@ const StarterRow = ({ p, max, line, loading, slug }) => (
   </tr>
 );
 
-const ComboRow = ({ c, i, p }) => (
+const betKey = (code, legs) => `${code}|${legs.map((l) => l.ticker).join(",")}`;
+
+const ComboRow = ({ c, i, p, tracked, onBet }) => (
   <tr data-testid={`front-run-row-${i}`} className="border-t border-slate-800/80">
     <td className="py-2.5 px-4 text-slate-200"><div className="flex items-center gap-2.5"><PlayerPhoto src={p?.headshot} name={p?.name || c.name} size={28} /><span>{c.name}</span></div></td>
     <td className="py-2.5 px-4 text-right font-bold text-white">{odds(c.cost)}</td>
@@ -43,7 +46,9 @@ const ComboRow = ({ c, i, p }) => (
     <td className={`py-2.5 px-4 text-right font-bold ${c.ev > 0 ? "text-emerald-400" : "text-slate-400"}`}>{pct(c.ev)}</td>
     <td className="py-2.5 px-4 text-right">
       <a data-testid={`front-run-bet-${i}`} href={kalshiComboUrl(c.combo_ticker, c.ticker)} target="_blank" rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/10 transition-colors">Bet<ArrowUpRight className="h-3 w-3" /></a>
+        onClick={() => !tracked && onBet(c, p)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
+        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${tracked ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-400" : "border-slate-600 text-white hover:bg-white/10"}`}>
+        {tracked && <Check className="h-3 w-3" />}Bet<ArrowUpRight className="h-3 w-3" /></a>
     </td>
   </tr>
 );
@@ -51,7 +56,24 @@ const ComboRow = ({ c, i, p }) => (
 export const LineupPanel = ({ r, g, settings }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [tracked, setTracked] = useState(new Set());
   const lineup = r.lineup || [];
+  useEffect(() => { getBets().then((bs) => setTracked(new Set(bs.map((b) => betKey(b.game_code, b.legs))))).catch(() => {}); }, []);
+  const onBet = async (c, p) => {
+    const k = betKey(data.game, c.legs);
+    setTracked((s) => new Set(s).add(k));
+    try {
+      await addBet({
+        player: p?.name || c.name.split(" 6+")[0], team: r.team, headshot: p?.headshot, game_code: data.game, game_label: `${g.away} @ ${g.home}`,
+        combo: "6+ Rebounds & 6+ Assists", legs: c.legs, price: c.price,
+        books: Object.fromEntries(Object.entries(c.sgp || {}).map(([b, v]) => [`${b}_sgp`, v])), ev: c.ev, stake: getStake(), combo_ticker: c.combo_ticker || null,
+      });
+      toast.success(`Tracked ${c.name}`);
+    } catch (e) {
+      setTracked((s) => { const n = new Set(s); n.delete(k); return n; });
+      toast.error(errMsg(e));
+    }
+  };
   const scan = useCallback(() => {
     const anchors = lineup.filter((p) => p.new).map((p) => p.key);
     const top = [...lineup].sort((a, b) => b.bump - a.bump)[0];
@@ -108,7 +130,7 @@ export const LineupPanel = ({ r, g, settings }) => {
                 <th className="py-2.5 px-4 text-left">Combo</th><th className="py-2.5 px-4 text-right">Kalshi</th><th className="py-2.5 px-4 text-right">Fair</th>
                 <th className="py-2.5 px-4 text-right">EV</th><th />
               </tr></thead>
-              <tbody>{combos.map((c, i) => <ComboRow key={c.name} c={c} i={i} p={lineup.find((x) => x.key === c.player)} />)}</tbody>
+              <tbody>{combos.map((c, i) => <ComboRow key={c.name} c={c} i={i} p={lineup.find((x) => x.key === c.player)} tracked={tracked.has(betKey(data.game, c.legs))} onBet={onBet} />)}</tbody>
             </table>
           )}
         </div>

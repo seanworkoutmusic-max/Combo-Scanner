@@ -284,8 +284,9 @@ async def injuries_lines(req: LineupReq):
         c["name"] = " + ".join(f"{'' if k and l['key'] == c['legs'][k - 1]['key'] else l['player'] + ' '}{l['threshold']}+ {ab[l['market']]}"
                                for k, l in enumerate(c["legs"]))
         c["ticker"] = c["legs"][0]["ticker"]
-        for k in ("live", "legs", "error"):
+        for k in ("live", "error"):
             c.pop(k, None)
+        c["legs"] = [{k: l[k] for k in ("ticker", "market", "threshold")} for l in c["legs"]]
     return {"game": g["code"], "combos": combos, "sgp_pending": oddsblaze.status.get("sgp_pending", 0),
             "updated_at": datetime.now(timezone.utc).isoformat()}
 
