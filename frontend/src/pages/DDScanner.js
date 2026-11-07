@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RefreshCw, ExternalLink, Plus, Check, Search } from "lucide-react";
+import { RefreshCw, ExternalLink, Plus, Check, Search, ArrowUpRight } from "lucide-react";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -101,6 +101,10 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
       {tdBooks.map(([b]) => <Odds key={b} v={r.books[b]} testid={`${b}-td-${slug}`} />)}
       {sgpBooks.map(([b]) => <Odds key={b} v={r.sgp?.[b]} testid={`${b}-sgp-${slug}`} />)}
       <td className="py-3 px-4 text-right"><EvCell ev={r.ev} testid={`ev-td-${slug}`} /></td>
+      <td className="py-3 px-4 text-right">
+        <a data-testid={`bet-link-${slug}`} href={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/10 transition-colors">Bet<ArrowUpRight className="h-3 w-3" /></a>
+      </td>
     </tr>
   );
 };
@@ -237,7 +241,7 @@ export default function DDScanner({ settings }) {
   });
   const sgpBooks = SGP_BOOKS.filter(([b]) => rows.some((r) => r.sgp?.[b] != null));
   const tdBooks = tdPts === 10 && !ra && !live ? BOOKS : [];
-  const heads = ["Player", "Game", "Kalshi", ...tdBooks.map(([b]) => b.toUpperCase()), ...sgpBooks.map(([, l]) => l), "EV"];
+  const heads = ["Player", "Game", "Kalshi", ...tdBooks.map(([b]) => b.toUpperCase()), ...sgpBooks.map(([, l]) => l), "EV", "Bet"];
   const counts = {};
   (slate || []).forEach((g) => {
     if (data && !loading && (scannedGames === "all" || scannedGames?.includes(g.code))) counts[g.code] = rows.filter((r) => r.game.code === g.code).length;
