@@ -129,6 +129,8 @@ export default function DDScanner({ settings }) {
   const [scanning, setScanning] = useState(null);
   const [scannedGames, setScannedGames] = useState(null);
   const [slate, setSlate] = useState(null);
+  const slateRef = useRef(null);
+  slateRef.current = slate;
   useEffect(() => {
     getScannerGames().then((gs) => {
       const k = gs.filter((g) => g.kalshi);
@@ -142,33 +144,33 @@ export default function DDScanner({ settings }) {
     setLoading(true);
     setScanning(game || "all");
     setScannedGames(game ? [game] : "all");
-    try {
-      if (all) {  // one board per chosen combo, loaded one after another (each must finish within the 60s proxy limit)
-        const sel = COMBOS.filter(([k]) => selRef.current.includes(k));
-        setProgress({ done: 0, total: sel.length });
-        let acc = { players: [], games: 0, updated_at: new Date().toISOString() };
+    const combos = all ? COMBOS.filter(([k]) => selRef.current.includes(k)) : [[null, null]];
+    const codes = game ? [game] : slateRef.current?.length ? slateRef.current.map((g) => g.code) : [undefined];
+    const jobs = combos.flatMap(([k, label]) => codes.map((code) => ({ k, label, code })));  // one small board per game, merged as each lands
+    setProgress({ done: 0, total: jobs.length, unit: codes.length > 1 ? "games" : "combos" });
+    let acc = null;
+    const seen = new Set();
+    const run = async ({ k, label, code }) => {
+      const params = k ? pickParams(k) : { td_pts: tdPts || undefined, ra: ra || undefined };
+      try {
+        const d = await getScannerBoard({ ...params, live: live || undefined, game: code });
+        if (id !== reqId.current) return;
+        if (code) seen.add(code);
+        const players = d.players.map((p) => (k ? { ...p, comboLabel: label, pts: params.td_pts } : p));
+        acc = { games: code ? seen.size : d.games, updated_at: d.updated_at,
+          books: { ...d.books, sgp_pending: d.books?.sgp_pending || 0 }, players: [...(acc?.players || []), ...players] };
         setScanId(id);
         setData(acc);
-        for (const [k, label] of sel) {
-          try {
-            const d = await getScannerBoard({ ...pickParams(k), live: live || undefined, game });
-            if (id !== reqId.current) return;
-            acc = { ...acc, games: Math.max(acc.games, d.games), updated_at: d.updated_at, books: { ...d.books, sgp_pending: (acc.books?.sgp_pending || 0) + (d.books?.sgp_pending || 0) },
-              players: [...acc.players, ...d.players.map((p) => ({ ...p, comboLabel: label, pts: pickParams(k).td_pts }))] };
-            setData(acc);
-          } catch (e) {
-            if (id === reqId.current) toast.error(`${label}: ${errMsg(e)}`);
-          }
-          if (id === reqId.current) setProgress((pr) => ({ ...pr, done: pr.done + 1 }));
-        }
-        return;
+      } catch (e) {
+        if (id === reqId.current) toast.error(`${label || code || "Scan"}: ${errMsg(e)}`);
       }
-      const d = await getScannerBoard({ td_pts: tdPts || undefined, ra: ra || undefined, live: live || undefined, game });
-      if (id === reqId.current) { setData(d); setScanId(id); }
-    } catch (e) {
-      if (id === reqId.current) toast.error(errMsg(e));
-    } finally {
-      if (id === reqId.current) { setLoading(false); setProgress(null); setScanning(null); }
+      if (id === reqId.current) setProgress((pr) => pr && ({ ...pr, done: pr.done + 1 }));
+    };
+    const queue = [...jobs];
+    await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, async () => { while (queue.length) await run(queue.shift()); }));
+    if (id === reqId.current) {
+      if (!acc) setData({ players: [], games: codes.length, updated_at: new Date().toISOString() });
+      setLoading(false); setProgress(null); setScanning(null);
     }
   }, [all, ra, tdPts, live, selKey]);
 
@@ -285,7 +287,7 @@ export default function DDScanner({ settings }) {
         Filter
         <ComboFilter combos={COMBOS} value={sel} onChange={setSel} minOdds={minOdds} maxOdds={maxOdds} setMinOdds={setMinOdds} setMaxOdds={setMaxOdds} />
       </div>
-        {progress && <span data-testid="all-combos-progress" className="text-xs font-mono text-slate-400">Loading {progress.done}/{progress.total} combos…</span>}
+        {progress && <span data-testid="all-combos-progress" className="text-xs font-mono text-slate-400">Loaded {progress.done}/{progress.total} {progress.unit}…</span>}
       </div>
 
       {data?.books?.sgp_pending > 0 && !loading && data?.players?.length > 0 && (
@@ -322,6 +324,11 @@ export default function DDScanner({ settings }) {
               tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} playerTracked={trackedPlayers[`${r.game.code}|${r.name}`]} onTrack={onTrack} />)}
           </tbody>
         </table>
+        )}
+        {loading && rows.length > 0 && (
+          <div data-testid="scanner-loading-more" className="flex items-center justify-center gap-2 border-t border-slate-800 py-3 text-xs text-slate-400">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Adding more combos as games finish pricing{progress ? ` · ${progress.done}/${progress.total} ${progress.unit}` : ""}…
+          </div>
         )}
         {data && !loading && rows.length > 0 && !shown.length && (
           <div data-testid="scanner-odds-empty" className="py-16 text-center text-sm text-slate-500">No combos between those odds. Widen the range or clear it.</div>
