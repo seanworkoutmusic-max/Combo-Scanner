@@ -111,3 +111,11 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Injuries rows expand to projected starting 5 (headshots, NEW STARTER, est. usage bump from injured starter usage share, Kalshi 6+reb & 6+ast price in American odds)
 - "Kalshi combos to front-run" panel: POST /api/injuries/lines scans 6+reb & 6+ast Kalshi combos for the starters vs devigged OddsBlaze SGP avg; odds shown as American; Rescan lines button
 - Backlog: mobile horizontal scroll inside expanded panel; React hook deps cleanup
+
+## 2026-11 Accounts + in-app Kalshi betting
+- Emergent Google Sign-In gates whole site (auth.py; api_router depends on current_user). Login.js, Account.js, AuthGate in App.js
+- Per-account bets (bets.user_id); first Google sign-in claims legacy bets (db.meta legacy_bets)
+- Per-account Kalshi key linking (kalshi_link.py, Fernet KALSHI_LINK_SECRET), balance check
+- One-tap Bet places combo via RFQ accept with users key (kalshi_auth.place_combo_bet); blocks if price worse (price_changed); bet amount input in header; open-on-Kalshi icon kept; no auto-track
+- SGP scanner per-game streaming load, mobile cards, pts+reb filters, gold scan buttons
+- Backlog: verify a real fill end-to-end; Parlay Builder in-app bet; /sean shared page now per-account

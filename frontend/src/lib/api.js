@@ -39,4 +39,7 @@ export const getPropsGame = (code) => axios.get(`${API}/props/game/${code}`).the
 export const postSlip = (tickers) => axios.post(`${API}/props/slip`, { tickers }).then((r) => r.data);
 export const postKalshiQuote = (tickers, target_dollars) => axios.post(`${API}/props/kalshi-quote`, { tickers, target_dollars }).then((r) => r.data);
 export const getOrderbook = (ticker) => axios.get(`${API}/props/orderbook/${ticker}`).then((r) => r.data);
-export const errMsg = (e) => e?.response?.data?.detail || e.message;
+export const errMsg = (e) => {
+  const d = e?.response?.data?.detail;
+  return Array.isArray(d) ? d.map((x) => x.msg || String(x)).join("; ") : typeof d === "string" ? d : e.message;
+};

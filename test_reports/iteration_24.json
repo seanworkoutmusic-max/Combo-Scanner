@@ -1,0 +1,44 @@
+{
+  "summary": "Tested the account system: Google sign-in gate, per-account bets, Kalshi key linking, Bet-button placement without a linked key, sign-out, mobile cards and the Injuries front-run panel. Backend: 19/19 pytest passed. Signed out, every /api/* route returns 401, as does an expired session or a bad token. Cookie and Bearer auth both work. Bets are isolated per user: user B cannot see user A's bet, and B's PATCH or DELETE on it returns 404. A garbage key returns 400 with a readable message. An unlinked POST /api/kalshi/bet returns 400 'Link your Kalshi account first'. Logout ends the session. Frontend: / and /kalshi show the login page. Signed in, the scanner scans. The Account page shows the name, email and 'Not linked'. Clicking Bet while unlinked shows the toast 'Link your Kalshi account to bet from here' with a Link action, opens the exact combo URL on Kalshi in a new tab, and sends no /api/kalshi/bet request. On mobile at 390px the cards show Bet and the open icon with no horizontal overflow. The Injuries front-run panel shows Bet, the open icon and a bet amount input. Sign-out returns to the login page, and /api/auth/me then returns 401. ONE CRASH BUG: on the Account form, a short key ID or private key makes the backend return 422 with a list of errors as detail. errMsg() passes that list to toast.error, React throws 'Objects are not valid as a React child', and the whole app crashes to the runtime error screen.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/kalshi/link", "issue": "Garbage PEM returns a 400 whose detail is a raw cryptography/ASN.1 message ('Could not deserialize key data ... ASN.1 parsing error: unexpected tag (got Tag { value: 7 ...})'). It is readable but very technical. Suggest a short message like 'That private key isn't a valid Kalshi RSA key (paste the whole PEM file)'."},
+      {"endpoint": "POST /api/kalshi/link", "issue": "Validation errors return 422 with detail as a list, which the frontend cannot display (see the frontend crash)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Account LinkForm / lib/api.js errMsg", "issue": "CRASH: submitting a key ID under 8 characters or a private key under 40 characters gets a 422 back. errMsg returns e.response.data.detail, which is an array of objects, and toast.error(array) makes React throw 'Objects are not valid as a React child'. The app goes to a full runtime error screen. Fix: in errMsg, when detail is an array, map it to d.msg and join, and/or add minLength={8} and minLength={40} to the inputs. Every other caller of errMsg can hit the same crash on any 422.", "selector": "[data-testid='kalshi-link-btn']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Sign out", "issue": "After logout-btn there is an uncaught page error 'Request failed with status code 401' (an unhandled promise rejection from a request still in flight). It is harmless to the user (the login page shows correctly), but add a .catch to the background fetches.", "affected_selectors": ["[data-testid='logout-btn']"]}
+    ],
+    "design_issues": [
+      {"screen": "SGP Scanner desktop (1920px)", "issues": ["scanner-board table is 1253px wide inside a 1238px container, so the 'Bet' column header is cut off to 'B' and the row needs a 15px horizontal scroll to fully show the open-on-Kalshi icon. Reduce min width/padding so the Bet and open columns fit."]},
+      {"screen": "Account", "issues": ["The long garbage-key error toast is about 7 lines of technical text."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auth_accounts_api.py", "/app/test_reports/pytest/pytest_results_iter24.xml"],
+  "action_items": [
+    "HIGH: Fix errMsg in frontend/src/lib/api.js so it handles an array detail (FastAPI 422), e.g. Array.isArray(d) ? d.map(x => x.msg).join('; ') : d. Also add minLength to kalshi-key-id-input (8) and kalshi-private-key-input (40).",
+    "Make the Kalshi link error for a bad PEM easier to read",
+    "Fit the desktop scanner table's Bet/open column without horizontal scroll at 1920px",
+    "Catch the in-flight 401 rejection after sign-out",
+    "Older test files in /app/backend/tests (test_bet_tracking_api.py etc.) don't send a session, so they now get 401. Update them to send the session_token=test_session_1 cookie.",
+    "/app/memory/test_credentials.md is empty. Document session_token test_session_1 / user test-user-1 there."
+  ],
+  "critical_code_review_comments": [
+    "auth.py: on the first Google sign-in, all 162 legacy bets that have no user_id are given to that first user (meta legacy_bets is not set yet). Make sure the owner's account is the first real sign-in on production.",
+    "kalshi_link.py: placed orders are stored in kalshi_orders. That's fine. place_combo_bet has max_price protection, and an unlinked user gets 400 before any Kalshi call (verified).",
+    "useKalshiBet: the unlinked path opens Kalshi correctly. When linked, the dollars check stops the bet if the amount is empty, but the amount isn't kept across page loads (betAmount state resets to empty)."
+  ],
+  "updated_files": ["/app/backend/tests/test_auth_accounts_api.py"],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "~90% (one crash on 422 in the Account form)"},
+  "test_credentials": "session_token test_session_1 (user test-user-1, test.user.1@example.com) was seeded in Mongo. /app/memory/test_credentials.md is empty.",
+  "seed_data_creation": "Temporarily created test-user-b-t1 and test-user-c-t1 with sessions test_session_b_t1, test_session_c_t1_logout and test_session_c_t1_expired. All of them were deleted afterwards. The one test bet was created and deleted. test_session_1 is kept. No Kalshi key was linked and no real order was placed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest without -p flags (pytest.ini uses xdist). The tests in test_auth_accounts_api.py need sessions test_session_1 and test_session_b_t1 plus the user C sessions (seed them with mongosh first; see the comment at the top of the file). The scanner needs a click on scanner-scan-btn after each page load (results aren't kept); it takes about 10s. The Injuries row injury-row-phichi-joel-embiid gave front-run rows. bet-amount-input on Injuries only appears inside the expanded front-run panel. NEVER link a real Kalshi key.",
+  "rca of the issue": "Account crash: FastAPI 422 → response.data.detail = [{type,loc,msg,input,ctx,url}, ...]. errMsg returns that array, and sonner renders it as a React child, which throws. To reproduce: on /account, enter key ID 'abc' and private key 'short', then click Link Kalshi. Fix: make errMsg turn an array into a string, and add minLength to the inputs."
+}

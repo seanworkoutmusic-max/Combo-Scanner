@@ -27,9 +27,9 @@ const LinkForm = ({ onLinked }) => {
   const input = "w-full rounded-lg border border-slate-700 bg-[#0E0E0E] px-3 py-2 font-mono text-sm text-white outline-none focus:border-white transition-colors";
   return (
     <form data-testid="kalshi-link-form" onSubmit={submit} className="space-y-4">
-      <Field label="API key ID"><input data-testid="kalshi-key-id-input" value={keyId} onChange={(e) => setKeyId(e.target.value)} required className={input} placeholder="a1b2c3d4-..." /></Field>
+      <Field label="API key ID"><input data-testid="kalshi-key-id-input" value={keyId} onChange={(e) => setKeyId(e.target.value)} required minLength={8} className={input} placeholder="a1b2c3d4-..." /></Field>
       <Field label="Private key">
-        <textarea data-testid="kalshi-private-key-input" value={pem} onChange={(e) => setPem(e.target.value)} required rows={6} className={input}
+        <textarea data-testid="kalshi-private-key-input" value={pem} onChange={(e) => setPem(e.target.value)} required minLength={40} rows={6} className={input}
           placeholder="-----BEGIN RSA PRIVATE KEY-----" />
       </Field>
       <p className="text-xs text-slate-500">Create a key on kalshi.com → Account → API keys. It's checked against your Kalshi balance, then stored encrypted and only used for bets you tap.</p>

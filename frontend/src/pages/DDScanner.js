@@ -105,7 +105,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
       {tdBooks.map(([b]) => <Odds key={b} v={r.books[b]} testid={`${b}-td-${slug}`} />)}
       {sgpBooks.map(([b]) => <Odds key={b} v={r.sgp?.[b]} testid={`${b}-sgp-${slug}`} />)}
       <td className="py-3 px-4 text-right"><EvCell ev={r.ev} testid={`ev-td-${slug}`} /></td>
-      <td className="py-3 px-4 text-right">
+      <td className="py-3 pl-2 pr-3 text-right">
         <BetButton testid={`bet-link-${slug}`} url={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} {...bet} />
       </td>
     </tr>

@@ -27,7 +27,7 @@ def parse_key(pem):
             return serialization.load_pem_private_key(pem.encode(), password=None)
         return serialization.load_der_private_key(base64.b64decode("".join(pem.split())), password=None)  # bare base64 body
     except (ValueError, TypeError) as e:
-        raise KalshiAuthError(f"Kalshi private key could not be read: {e}")
+        raise KalshiAuthError("That private key couldn't be read. Paste the whole key file, including the BEGIN and END lines.") from e
 
 
 def _private_key():
