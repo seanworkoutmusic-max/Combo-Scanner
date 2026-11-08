@@ -46,12 +46,13 @@ const betKey = (code, legs) => `${code}|${legs.map((l) => l.ticker).join(",")}`;
 const COMBOS = [
   ["10", "10+ pts triple-double"], ["15", "15+ pts triple-double"], ["20", "20+ pts triple-double"], ["25", "25+ pts triple-double"],
   ["p10ra8", "10+ pts & 8+ reb & 8+ ast"], ["p15ra8", "15+ pts & 8+ reb & 8+ ast"],
+  ["p10r10", "10+ pts & 10+ reb"], ["p10r8", "10+ pts & 8+ reb"], ["p10r6", "10+ pts & 6+ reb"],
   ["ra10", "10+ reb & 10+ ast"], ["ra8", "8+ reb & 8+ ast"], ["ra6", "6+ reb & 6+ ast"], ["ra4", "4+ reb & 4+ ast"],
 ];
 const LEG_SHORT = { Points: "PTS", Rebounds: "REB", Assists: "AST" };
 const pickParams = (k) => {
-  const [, p, r] = k.match(/^(?:p?(\d+))?(?:ra(\d+))?$/);
-  return { td_pts: p ? Number(p) : undefined, ra: r ? Number(r) : undefined };
+  const [, p, r, rb] = k.match(/^(?:p?(\d+))?(?:ra(\d+))?(?:r(\d+))?$/);
+  return { td_pts: p ? Number(p) : undefined, ra: r ? Number(r) : undefined, reb: rb ? Number(rb) : undefined };
 };
 
 const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, onTrack }) => {
@@ -124,7 +125,7 @@ export default function DDScanner({ settings }) {
   selRef.current = sel;
   const all = sel.length > 1;
   const selKey = sel.join();
-  const { td_pts: tdPts, ra } = all ? {} : pickParams(sel[0]);
+  const { td_pts: tdPts, ra, reb } = all ? {} : pickParams(sel[0]);
   const reqId = useRef(0);
   const [scanning, setScanning] = useState(null);
   const [scannedGames, setScannedGames] = useState(null);
@@ -151,7 +152,7 @@ export default function DDScanner({ settings }) {
     let acc = null;
     const seen = new Set();
     const run = async ({ k, label, code }) => {
-      const params = k ? pickParams(k) : { td_pts: tdPts || undefined, ra: ra || undefined };
+      const params = k ? pickParams(k) : { td_pts: tdPts || undefined, ra: ra || undefined, reb: reb || undefined };
       try {
         const d = await getScannerBoard({ ...params, live: live || undefined, game: code });
         if (id !== reqId.current) return;
@@ -172,7 +173,7 @@ export default function DDScanner({ settings }) {
       if (!acc) setData({ players: [], games: codes.length, updated_at: new Date().toISOString() });
       setLoading(false); setProgress(null); setScanning(null);
     }
-  }, [all, ra, tdPts, live, selKey]);
+  }, [all, ra, reb, tdPts, live, selKey]);
 
   useEffect(() => { reqId.current++; setData(null); setLoading(false); setProgress(null); setScanning(null); setScannedGames(null); }, [load]);
 
@@ -243,7 +244,7 @@ export default function DDScanner({ settings }) {
     return a != null && (lo == null || a >= lo) && (hi == null || a <= hi);
   });
   const sgpBooks = SGP_BOOKS.filter(([b]) => rows.some((r) => r.sgp?.[b] != null));
-  const tdBooks = tdPts === 10 && !ra && !live ? BOOKS : [];
+  const tdBooks = tdPts === 10 && !ra && !reb && !live ? BOOKS : [];
   const heads = ["Player", "Game", "Kalshi", ...tdBooks.map(([b]) => b.toUpperCase()), ...sgpBooks.map(([, l]) => l), "EV", "Bet"];
   const counts = {};
   (slate || []).forEach((g) => {
