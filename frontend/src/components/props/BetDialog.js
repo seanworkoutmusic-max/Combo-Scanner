@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Loader2, Check, ClipboardList } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { fmtAmerican, probToAmerican, kalshiFee } from "../../lib/ev";
@@ -32,8 +32,46 @@ const Liquidity = ({ ladder }) => (
   </div>
 );
 
+const Line = ({ label, children, testid, strong }) => (
+  <div className="flex items-center justify-between py-2 border-t border-slate-800 first:border-t-0">
+    <span className="text-sm text-slate-400">{label}</span>
+    <span data-testid={testid} className={`font-mono ${strong ? "text-base font-bold text-[#00D992]" : "text-sm font-semibold text-white"}`}>{children}</span>
+  </div>
+);
+
+const Receipt = ({ r, play, onClose }) => {
+  const [tracked, setTracked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const filled = r.status === "executed";
+  const track = async () => { setSaving(true); setTracked(await play.track(r)); setSaving(false); };
+  return (
+    <div data-testid="bet-receipt" className="space-y-4 scan-fade-in">
+      <div className="flex items-center gap-2">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-[#00D992] text-black"><Check className="h-4 w-4" /></span>
+        <span data-testid="bet-receipt-status" className="font-bold text-white">{filled ? "Bet filled on Kalshi" : "Order accepted, finishing on Kalshi"}</span>
+      </div>
+      <div className="rounded-xl border border-slate-800 bg-[#0E0E0E] px-4 py-1">
+        <Line label="Contracts" testid="bet-receipt-contracts">{r.contracts.toFixed(2)}</Line>
+        <Line label="Odds" testid="bet-receipt-odds">{odds(r.price)}</Line>
+        <Line label="Cost" testid="bet-receipt-cost">{money(r.cost)}</Line>
+        <Line label="Pays if it hits" testid="bet-receipt-payout" strong>{money(r.contracts)}</Line>
+        <Line label="Profit" testid="bet-receipt-profit">{money(Math.max(r.contracts - r.cost, 0))}</Line>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button data-testid="bet-receipt-track" onClick={track} disabled={tracked || saving}
+          className={`flex items-center justify-center gap-2 h-11 rounded-xl text-sm font-semibold transition-colors ${tracked ? "bg-white/10 text-[#00D992]" : "bg-white text-black hover:bg-slate-200"} disabled:cursor-default`}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tracked ? <Check className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}{tracked ? "In Bet Tracker" : "Add to Bet Tracker"}
+        </button>
+        <button data-testid="bet-receipt-done" onClick={onClose} className="h-11 rounded-xl border border-slate-600 text-sm font-semibold text-white hover:bg-white/[0.06] transition-colors">Done</button>
+      </div>
+      <a data-testid="bet-receipt-open-kalshi" href={play.url} target="_blank" rel="noopener noreferrer"
+        className="flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors">View on Kalshi <ExternalLink className="h-3 w-3" /></a>
+    </div>
+  );
+};
+
 // Simple bet slip: what you're betting, the Kalshi price, liquidity, amount and payout.
-export const BetDialog = ({ play, onClose, onPlace, busy }) => {
+export const BetDialog = ({ play, onClose, onPlace, busy, receipt }) => {
   const { user, betAmount, setBetAmount, goTo } = useApp();
   const [amt, setAmt] = useState(betAmount || "10");
   useEffect(() => { if (play) setAmt(betAmount || "10"); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,6 +97,7 @@ export const BetDialog = ({ play, onClose, onPlace, busy }) => {
           {play.legs.map((l) => <span key={l} className="rounded-md bg-white px-2 py-1 text-xs font-bold text-black">{l}</span>)}
         </div>
 
+        {receipt ? <Receipt r={receipt} play={play} onClose={onClose} /> : (<>
         <div className="grid grid-cols-2 gap-2">
           <Stat label="Odds" testid="bet-dialog-odds">{odds(play.price)}</Stat>
           <Stat label="EV" testid="bet-dialog-ev"><span className={play.ev > 0 ? "text-emerald-400" : "text-slate-300"}>{play.ev == null ? "—" : `${play.ev > 0 ? "+" : ""}${(play.ev * 100).toFixed(1)}%`}</span></Stat>
@@ -93,6 +132,7 @@ export const BetDialog = ({ play, onClose, onPlace, busy }) => {
         )}
         <a data-testid="bet-dialog-open-kalshi" href={play.url} target="_blank" rel="noopener noreferrer"
           className="-mt-1 flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors">Open on Kalshi instead <ExternalLink className="h-3 w-3" /></a>
+        </>)}
       </DialogContent>
     </Dialog>
   );

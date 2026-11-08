@@ -246,7 +246,7 @@ export default function DDScanner({ settings }) {
       bs.forEach((b) => addPlayer(b.game_code, b.player, b.combo));
     }).catch(() => {});
   }, []);
-  const onTrack = async (r) => {
+  const onTrack = async (r, fill = {}) => {
     const c = r.combos[0];
     const k = betKey(r.game.code, c.legs);
     setTracked((s) => new Set(s).add(k));
@@ -255,13 +255,15 @@ export default function DDScanner({ settings }) {
       await addBet({
         player: r.name, team: r.team, headshot: r.headshot, game_code: r.game.code, game_label: r.game.label, combo: c.name,
         legs: c.legs.map((l) => ({ ticker: l.ticker, market: l.market, threshold: l.threshold })),
-        price: r.price, books: { ...r.books, ...Object.fromEntries(Object.entries(r.sgp || {}).map(([b, v]) => [`${b}_sgp`, v])) },
-        ev: r.ev, stake: getStake(), combo_ticker: c.live?.market_ticker || null,
+        price: fill.price ?? r.price, books: { ...r.books, ...Object.fromEntries(Object.entries(r.sgp || {}).map(([b, v]) => [`${b}_sgp`, v])) },
+        ev: r.ev, stake: fill.cost ?? getStake(), combo_ticker: fill.market_ticker || c.live?.market_ticker || null,
       });
       toast.success(`Tracked ${r.name} · ${c.name}`);
+      return true;
     } catch (e) {
       setTracked((s) => { const n = new Set(s); n.delete(k); return n; });
       toast.error(errMsg(e));
+      return false;
     }
   };
 
@@ -271,7 +273,7 @@ export default function DDScanner({ settings }) {
     const c = r.combos[0];
     return { done: !!kb.placed[id], onBet: () => kb.open({ id, tickers: c.legs.map((l) => l.ticker), price: r.price, ev: r.ev,
       player: r.name, headshot: r.headshot, game: `${r.game.code.slice(-6, -3)} @ ${r.game.code.slice(-3)}`, ladder: c.live?.ladder,
-      legs: c.legs.map((l) => `${l.threshold}+ ${l.market}`), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker) }) };
+      legs: c.legs.map((l) => `${l.threshold}+ ${l.market}`), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), track: (fill) => onTrack(r, fill) }) };
   };
 
   const rows = useMemo(() => (data?.players || []).map((p) => {

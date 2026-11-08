@@ -13,8 +13,9 @@ export const useKalshiBet = () => {
   const [busy, setBusy] = useState(false);
   const [placed, setPlaced] = useState({});
   const [overrides, setOverrides] = useState({});
+  const [receipt, setReceipt] = useState(null);
 
-  const open = (p) => setPlay({ ...p, price: overrides[p.id] ?? p.price, moved: p.id in overrides });
+  const open = (p) => { setReceipt(null); setPlay({ ...p, price: overrides[p.id] ?? p.price, moved: p.id in overrides }); };
 
   const place = async (dollars) => {
     setBusy(true);
@@ -30,9 +31,7 @@ export const useKalshiBet = () => {
         toast.error(`The market maker didn't confirm (${r.status}). Nothing was filled.`);
       } else {
         setPlaced((m) => ({ ...m, [play.id]: true }));
-        const msg = `${play.player}: $${(r.cost ?? dollars).toFixed(2)} at ${odds(r.price)}`;
-        toast.success(r.status === "executed" ? `Filled · ${msg}` : `Order accepted, finishing on Kalshi · ${msg}`);
-        setPlay(null);
+        setReceipt({ ...r, cost: r.cost ?? dollars, contracts: r.contracts || (r.cost ?? dollars) / r.price });
       }
     } catch (e) {
       toast.error(errMsg(e));
@@ -41,6 +40,6 @@ export const useKalshiBet = () => {
     }
   };
 
-  const dialog = <BetDialog play={play} busy={busy} onClose={() => setPlay(null)} onPlace={place} />;
+  const dialog = <BetDialog play={play} busy={busy} receipt={receipt} onClose={() => { setPlay(null); setReceipt(null); }} onPlace={place} />;
   return { open, dialog, placed, overrides, openId: play?.id };
 };
