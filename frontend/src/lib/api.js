@@ -1,6 +1,15 @@
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+axios.defaults.withCredentials = true;
+
+export const postSession = (session_id) => axios.post(`${API}/auth/session`, { session_id }).then((r) => r.data);
+export const getMe = () => axios.get(`${API}/auth/me`).then((r) => r.data);
+export const logout = () => axios.post(`${API}/auth/logout`).then((r) => r.data);
+export const getKalshiAccount = () => axios.get(`${API}/kalshi/account`).then((r) => r.data);
+export const linkKalshi = (body) => axios.post(`${API}/kalshi/link`, body).then((r) => r.data);
+export const unlinkKalshi = () => axios.delete(`${API}/kalshi/link`).then((r) => r.data);
+export const placeKalshiBet = (body) => axios.post(`${API}/kalshi/bet`, body, { timeout: 58000 }).then((r) => r.data);
 
 export const getStatus = () => axios.get(`${API}/status`).then((r) => r.data);
 export const getGames = () => axios.get(`${API}/games`).then((r) => r.data);

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, Query
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -26,12 +26,15 @@ import outliers  # noqa: E402
 import injuries  # noqa: E402
 import bets  # noqa: E402
 import nhl  # noqa: E402
+import auth  # noqa: E402
+import kalshi_link  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
 
 app = FastAPI()
-api_router = APIRouter(prefix="/api")
+auth.init(db)
+api_router = APIRouter(prefix="/api", dependencies=[Depends(auth.current_user)])  # whole site requires sign-in
 logger = logging.getLogger(__name__)
 
 
@@ -547,6 +550,8 @@ async def props_kalshi_quote(req: QuoteReq):
 
 
 api_router.include_router(bets.make_router(db))
+api_router.include_router(kalshi_link.make_router(db))
+app.include_router(auth.router)
 app.include_router(api_router)
 
 app.add_middleware(

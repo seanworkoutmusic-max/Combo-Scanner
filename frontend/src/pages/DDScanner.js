@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { RefreshCw, ExternalLink, Plus, Check, Search } from "lucide-react";
+import { BetButton } from "../components/props/BetButton";
+import { BetAmount } from "../components/props/BetAmount";
+import { useKalshiBet } from "../lib/useKalshiBet";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -55,7 +58,7 @@ const pickParams = (k) => {
   return { td_pts: p ? Number(p) : undefined, ra: r ? Number(r) : undefined, reb: rb ? Number(rb) : undefined };
 };
 
-const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, onTrack }) => {
+const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, onTrack, bet }) => {
   const slug = r.key.replace(/\s/g, "-");
   const legs = r.combos[0].legs;
   return (
@@ -103,9 +106,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
       {sgpBooks.map(([b]) => <Odds key={b} v={r.sgp?.[b]} testid={`${b}-sgp-${slug}`} />)}
       <td className="py-3 px-4 text-right"><EvCell ev={r.ev} testid={`ev-td-${slug}`} /></td>
       <td className="py-3 px-4 text-right">
-        <a data-testid={`bet-link-${slug}`} href={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} target="_blank" rel="noopener noreferrer"
-          onClick={() => !tracked && onTrack(r)} title={tracked ? "Already tracked" : "Open on Kalshi and track this bet"}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-slate-200 hover:-translate-y-px transition-[background-color,transform]">Bet<ExternalLink className="h-3.5 w-3.5" /></a>
+        <BetButton testid={`bet-link-${slug}`} url={kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker)} {...bet} />
       </td>
     </tr>
   );
@@ -113,7 +114,7 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
 
 const SHORT = { fd: "FD", dk: "DK", fan: "FAN", mgm: "MGM", hr: "HR" };
 
-const MobileCard = ({ r, format, tdPts, sgpBooks, tdBooks, tracked, onTrack }) => {
+const MobileCard = ({ r, format, tdPts, sgpBooks, tdBooks, tracked, onTrack, bet }) => {
   const slug = r.key.replace(/\s/g, "-");
   const legs = r.combos[0].legs;
   const url = kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker);
@@ -137,8 +138,7 @@ const MobileCard = ({ r, format, tdPts, sgpBooks, tdBooks, tracked, onTrack }) =
           <div data-testid={`card-kalshi-${slug}`} className="font-mono text-sm font-bold text-white"><PriceTag p={r.price} format={format} /></div>
           <EvCell ev={r.ev} testid={`card-ev-${slug}`} />
         </div>
-        <a data-testid={`card-bet-${slug}`} href={url} target="_blank" rel="noopener noreferrer" onClick={() => !tracked && onTrack(r)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-black active:bg-slate-200">Bet<ExternalLink className="h-3 w-3" /></a>
+        <BetButton testid={`card-bet-${slug}`} url={url} small {...bet} />
       </div>
       {books.length > 0 && (
         <div data-testid={`card-books-${slug}`} className="mt-2 flex flex-wrap gap-1.5 pl-[74px]">
@@ -266,8 +266,15 @@ export default function DDScanner({ settings }) {
     }
   };
 
+  const kb = useKalshiBet();
+  const betProps = (r) => {
+    const id = betKey(r.game.code, r.combos[0].legs);
+    return { busy: !!kb.placing[id], done: !!kb.placed[id], onBet: () => kb.place({ id, tickers: r.combos[0].legs.map((l) => l.ticker), price: r.price,
+      label: `${r.name} · ${r.combos[0].name}`, url: kalshiComboUrl(r.combos[0].live?.market_ticker, r.combos[0].legs[0].ticker) }) };
+  };
+
   const rows = useMemo(() => (data?.players || []).map((p) => {
-    const price = p.combos[0].live.yes_price;
+    const price = kb.overrides[betKey(p.game.code, p.combos[0].legs)] ?? p.combos[0].live.yes_price;
     const hasSgp = Object.keys(p.sgp || {}).length > 0;
     const legs = p.combos[0].legs;
     const td10 = legs.length === 3 && legs[0].market === "Points" && legs[0].threshold === 10 && legs[1].threshold === 10;
@@ -276,7 +283,7 @@ export default function DDScanner({ settings }) {
     return { ...p, price, avg: src ? marketAvg(src) : null, ev: evPct(fair, price, settings.fees) };
   }).filter((r) => r.ev != null).sort((a, b) => b.ev - a.ev)
     .filter((r, i, arr) => !all || arr.findIndex((x) => x.key === r.key && x.game.code === r.game.code) === i),
-  [data, settings.singleHold, settings.fees, all]);
+  [data, settings.singleHold, settings.fees, all, kb.overrides]);
   const lo = parseOdds(minOdds), hi = parseOdds(maxOdds);
   const ready = !data && !loading;
   const showLoader = loading && !rows.length;
@@ -302,7 +309,8 @@ export default function DDScanner({ settings }) {
             {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · ${shown.length === rows.length ? rows.length : `${shown.length} of ${rows.length}`} combos across ${data.games} games` : loading ? "Pricing combos with Kalshi market makers…" : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <BetAmount />
           {data?.players?.length > 0 && (
             <button data-testid="scanner-fill-btn" onClick={fill} disabled={loading || filling}
               title="Pull more sportsbook prices for the plays already on the board"
@@ -350,7 +358,7 @@ export default function DDScanner({ settings }) {
         {ready ? <ScanReady onScan={() => load()} games={slate?.length} /> : showLoader ? <ScanLoader progress={progress} /> : (<>
         <div data-testid="scanner-cards" className="md:hidden">
           {shown.map((r) => <MobileCard key={`${r.game.code}-${r.key}`} r={r} format={format} tdPts={tdPts} sgpBooks={sgpBooks} tdBooks={tdBooks}
-            tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} onTrack={onTrack} />)}
+            tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} onTrack={onTrack} bet={betProps(r)} />)}
         </div>
         <table data-testid="scanner-board" className="hidden md:table w-full min-w-[1000px]">
           <thead>
@@ -368,7 +376,7 @@ export default function DDScanner({ settings }) {
           </thead>
           <tbody key={scanId}>
             {shown.map((r, i) => <Row key={`${r.game.code}-${r.key}`} r={r} i={i} format={format} tdPts={tdPts} sgpBooks={sgpBooks} tdBooks={tdBooks}
-              tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} playerTracked={trackedPlayers[`${r.game.code}|${r.name}`]} onTrack={onTrack} />)}
+              tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} playerTracked={trackedPlayers[`${r.game.code}|${r.name}`]} onTrack={onTrack} bet={betProps(r)} />)}
           </tbody>
         </table>
         </>)}

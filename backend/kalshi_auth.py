@@ -20,34 +20,37 @@ def configured():
     return bool(os.environ.get("KALSHI_API_KEY_ID", "").strip() and os.environ.get("KALSHI_PRIVATE_KEY", "").strip())
 
 
+def parse_key(pem):
+    pem = pem.strip().replace("\\n", "\n")
+    try:
+        if "-----BEGIN" in pem:
+            return serialization.load_pem_private_key(pem.encode(), password=None)
+        return serialization.load_der_private_key(base64.b64decode("".join(pem.split())), password=None)  # bare base64 body
+    except (ValueError, TypeError) as e:
+        raise KalshiAuthError(f"Kalshi private key could not be read: {e}")
+
+
 def _private_key():
-    pem = os.environ.get("KALSHI_PRIVATE_KEY", "").strip().replace("\\n", "\n")
+    pem = os.environ.get("KALSHI_PRIVATE_KEY", "").strip()
     if _key["pem"] != pem:
-        try:
-            if "-----BEGIN" in pem:
-                obj = serialization.load_pem_private_key(pem.encode(), password=None)
-            else:  # bare base64 key body (no PEM header lines)
-                obj = serialization.load_der_private_key(base64.b64decode("".join(pem.split())), password=None)
-            _key.update(pem=pem, obj=obj)
-        except ValueError as e:
-            raise KalshiAuthError(f"Kalshi private key could not be read: {e}")
+        _key.update(pem=pem, obj=parse_key(pem))
     return _key["obj"]
 
 
-def _headers(method, path):
+def _headers(method, path, creds=None):
     ts = str(int(time.time() * 1000))
     msg = f"{ts}{method}/trade-api/v2{path}".encode()
-    key = _private_key()
+    key = creds[1] if creds else _private_key()
     if isinstance(key, ed25519.Ed25519PrivateKey):
         sig = key.sign(msg)
     else:
         sig = key.sign(msg, padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.DIGEST_LENGTH), hashes.SHA256())
-    return {"KALSHI-ACCESS-KEY": os.environ["KALSHI_API_KEY_ID"].strip(), "KALSHI-ACCESS-SIGNATURE": base64.b64encode(sig).decode(),
+    return {"KALSHI-ACCESS-KEY": creds[0] if creds else os.environ["KALSHI_API_KEY_ID"].strip(), "KALSHI-ACCESS-SIGNATURE": base64.b64encode(sig).decode(),
             "KALSHI-ACCESS-TIMESTAMP": ts, "Content-Type": "application/json"}
 
 
-async def _call(client, method, path, **kw):
-    r = await client.request(method, f"{KALSHI_BASE}{path}", headers=_headers(method, path.split("?")[0]), **kw)
+async def _call(client, method, path, creds=None, **kw):
+    r = await client.request(method, f"{KALSHI_BASE}{path}", headers=_headers(method, path.split("?")[0], creds), **kw)
     if r.status_code == 401:
         raise KalshiAuthError("Kalshi rejected the API key (401). Check the key ID and private key.")
     if r.status_code >= 400:
@@ -104,3 +107,51 @@ async def live_combo_quote(tickers, contracts=10, wait=6.0, target_dollars=None)
     if quotes:
         _quotes[key] = {"t": time.time(), "data": data}
     return data
+
+
+async def balance(creds):
+    async with httpx.AsyncClient(timeout=15) as client:
+        d = await _call(client, "GET", "/portfolio/balance", creds)
+    return d.get("balance", 0) / 100
+
+
+async def place_combo_bet(creds, tickers, dollars, max_price):
+    """Buy YES on a combo with the user's own key: RFQ for `dollars`, take the best quote only if it's no worse than max_price."""
+    legs = [{"market_ticker": t, "event_ticker": "-".join(t.split("-")[:2]), "side": "yes"} for t in tickers]
+    async with httpx.AsyncClient(timeout=20) as client:
+        mt = (await _call(client, "POST", f"/multivariate_event_collections/{COLLECTION}", creds,
+                          json={"selected_markets": legs, "with_market_payload": False}))["market_ticker"]
+        rfq = await _call(client, "POST", "/communications/rfqs", creds,
+                          json={"market_ticker": mt, "target_cost_dollars": f"{dollars:.2f}", "rest_remainder": False, "replace_existing": True})
+        rid, best, polls, deadline, state = rfq["id"], None, 0, time.time() + 9, "open"
+        quotes_path = f"/communications/quotes?rfq_id={rid}&rfq_user_filter=self"
+        try:
+            while time.time() < deadline:
+                await asyncio.sleep(1.0)
+                polls += 1
+                qs = [q for q in (await _call(client, "GET", quotes_path, creds)).get("quotes", [])
+                      if q.get("status") == "open" and _f(q.get("no_bid_dollars"))]
+                if qs:
+                    best = min(qs, key=lambda q: 1 - _f(q["no_bid_dollars"]))
+                    if polls >= 3:
+                        break
+            if not best:
+                return {"status": "no_quotes", "market_ticker": mt}
+            price = round(1 - _f(best["no_bid_dollars"]), 4)
+            if price > max_price + 0.0005:
+                return {"status": "price_changed", "price": price, "market_ticker": mt}
+            await _call(client, "PUT", f"/communications/rfqs/{rid}/quotes/{best['id']}/accept", creds, json={"accepted_side": "yes"})
+            state, deadline = "accepted", time.time() + 30
+            while time.time() < deadline and state not in ("executed", "cancelled", "expired", "rejected"):
+                await asyncio.sleep(1.5)
+                q = next((q for q in (await _call(client, "GET", quotes_path, creds)).get("quotes", []) if q["id"] == best["id"]), None)
+                state = (q or {}).get("status", state)
+            contracts = _f(best.get("yes_contracts_fp")) or _f(best.get("contracts_fp"))
+            return {"status": state, "price": price, "contracts": contracts, "cost": round(contracts * price, 2) if contracts else dollars,
+                    "market_ticker": mt}
+        finally:
+            if state in ("open", "executed"):  # never cancel an RFQ whose accepted quote is still settling
+                try:
+                    await _call(client, "DELETE", f"/communications/rfqs/{rid}", creds)
+                except KalshiAuthError:
+                    pass
