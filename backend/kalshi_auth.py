@@ -92,7 +92,7 @@ async def live_combo_quote(tickers, contracts=10, wait=6.0, target_dollars=None)
             except KalshiAuthError:
                 pass
     def _size(q, price):
-        n = _f(q.get("yes_contracts_fp")) or _f(q.get("contracts_fp"))
+        n = _f(q.get("no_contracts_fp")) or _f(q.get("contracts_fp"))
         if n:
             return n
         return round(target_dollars / (price + 0.07 * price * (1 - price)), 2) if target_dollars else float(contracts)
@@ -146,7 +146,7 @@ async def place_combo_bet(creds, tickers, dollars, max_price):
                     return {"status": "price_changed", "price": price, "market_ticker": mt}
                 tried.add(best["id"])
                 try:
-                    await _call(client, "PUT", f"/communications/rfqs/{rid}/quotes/{best['id']}/accept", creds, json={"accepted_side": "yes"})
+                    await _call(client, "PUT", f"/communications/rfqs/{rid}/quotes/{best['id']}/accept", creds, json={"accepted_side": "no"})  # hitting the maker's NO bid = we buy YES at 1 - no_bid
                     state = "accepted"
                 except KalshiAuthError as e:
                     if "expired" not in str(e) and "not_found" not in str(e):
@@ -158,7 +158,7 @@ async def place_combo_bet(creds, tickers, dollars, max_price):
                 await asyncio.sleep(1.5)
                 q = next((q for q in (await _call(client, "GET", quotes_path, creds)).get("quotes", []) if q["id"] == best["id"]), None)
                 state = (q or {}).get("status", state)
-            contracts = _f(best.get("yes_contracts_fp")) or _f(best.get("contracts_fp"))
+            contracts = _f(best.get("no_contracts_fp")) or _f(best.get("contracts_fp"))
             return {"status": state, "price": price, "contracts": contracts, "cost": round(contracts * price, 2) if contracts else dollars,
                     "market_ticker": mt}
         finally:
