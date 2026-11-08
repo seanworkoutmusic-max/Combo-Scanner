@@ -111,6 +111,48 @@ const Row = ({ r, format, i, tdPts, sgpBooks, tdBooks, tracked, playerTracked, o
   );
 };
 
+const SHORT = { fd: "FD", dk: "DK", fan: "FAN", mgm: "MGM", hr: "HR" };
+
+const MobileCard = ({ r, format, tdPts, sgpBooks, tdBooks, tracked, onTrack }) => {
+  const slug = r.key.replace(/\s/g, "-");
+  const legs = r.combos[0].legs;
+  const url = kalshiComboUrl(r.combos[0].live?.market_ticker, legs[0].ticker);
+  const books = [...tdBooks.map(([b]) => [`${SHORT[b]} TD`, r.books[b]]), ...sgpBooks.map(([b]) => [SHORT[b], r.sgp?.[b]])].filter(([, v]) => v != null);
+  return (
+    <div data-testid={`scanner-card-${slug}`} className="border-t border-slate-800/70 px-3.5 py-3 first:border-t-0">
+      <div className="flex items-center gap-2.5">
+        <button data-testid={`card-track-${slug}`} onClick={() => onTrack(r)} disabled={tracked}
+          className={`h-7 w-7 shrink-0 grid place-items-center rounded-md border ${tracked ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-400" : "border-slate-700 text-slate-400"}`}>
+          {tracked ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+        </button>
+        <PlayerPhoto src={r.headshot} name={r.name} size={32} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="truncate text-sm font-semibold text-white">{r.name}</div>
+          <div className="flex items-center gap-1 text-[11px] text-slate-400"><GameLabel code={r.game.code} size={12} /></div>
+          {(r.comboLabel || legs[0].threshold !== (r.comboLabel ? r.pts : tdPts)) && (
+            <div className="text-[10px] font-mono text-slate-500">{legs.map((l) => `${l.threshold}+ ${LEG_SHORT[l.market] || l.market}`).join(" · ")}</div>
+          )}
+        </div>
+        <div className="text-right leading-tight">
+          <div data-testid={`card-kalshi-${slug}`} className="font-mono text-sm font-bold text-white"><PriceTag p={r.price} format={format} /></div>
+          <EvCell ev={r.ev} testid={`card-ev-${slug}`} />
+        </div>
+        <a data-testid={`card-bet-${slug}`} href={url} target="_blank" rel="noopener noreferrer" onClick={() => !tracked && onTrack(r)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-black active:bg-slate-200">Bet<ExternalLink className="h-3 w-3" /></a>
+      </div>
+      {books.length > 0 && (
+        <div data-testid={`card-books-${slug}`} className="mt-2 flex flex-wrap gap-1.5 pl-[74px]">
+          {books.map(([l, v]) => (
+            <span key={l} className="rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px]">
+              <span className="text-slate-500">{l} </span><span className={v != null ? "text-white" : "text-slate-600"}>{fmt(v) || "—"}</span>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default function DDScanner({ settings }) {
   const format = settings.fees ? "fee" : "raw";
   const [data, setData] = useState(null);
@@ -305,8 +347,12 @@ export default function DDScanner({ settings }) {
       )}
 
       <div className="rounded-xl border border-slate-800 bg-[#181818] overflow-x-auto">
-        {ready ? <ScanReady onScan={() => load()} games={slate?.length} /> : showLoader ? <ScanLoader progress={progress} /> : (
-        <table data-testid="scanner-board" className="w-full min-w-[1000px]">
+        {ready ? <ScanReady onScan={() => load()} games={slate?.length} /> : showLoader ? <ScanLoader progress={progress} /> : (<>
+        <div data-testid="scanner-cards" className="md:hidden">
+          {shown.map((r) => <MobileCard key={`${r.game.code}-${r.key}`} r={r} format={format} tdPts={tdPts} sgpBooks={sgpBooks} tdBooks={tdBooks}
+            tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} onTrack={onTrack} />)}
+        </div>
+        <table data-testid="scanner-board" className="hidden md:table w-full min-w-[1000px]">
           <thead>
             <tr className="text-xs text-slate-400">
               {heads.map((h, i) => (
@@ -325,7 +371,7 @@ export default function DDScanner({ settings }) {
               tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} playerTracked={trackedPlayers[`${r.game.code}|${r.name}`]} onTrack={onTrack} />)}
           </tbody>
         </table>
-        )}
+        </>)}
         {loading && rows.length > 0 && (
           <div data-testid="scanner-loading-more" className="flex items-center justify-center gap-2 border-t border-slate-800 py-3 text-xs text-slate-400">
             <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Adding more combos as games finish pricing{progress ? ` · ${progress.done}/${progress.total} ${progress.unit}` : ""}…
