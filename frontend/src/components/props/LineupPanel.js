@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
 import { BetButton } from "./BetButton";
-import { BetAmount } from "./BetAmount";
 import { useKalshiBet } from "../../lib/useKalshiBet";
 import { postInjuryLines, errMsg } from "../../lib/api";
 import { kalshiComboUrl, evPct } from "../../lib/slip";
@@ -76,6 +75,7 @@ export const LineupPanel = ({ r, g, settings }) => {
 
   return (
     <div className="pl-0 sm:pl-12 space-y-4">
+      {kb.dialog}
       <div>
         <div className="mb-2 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{r.team} projected starting lineup</span>
@@ -100,7 +100,7 @@ export const LineupPanel = ({ r, g, settings }) => {
             <div className="font-bold text-white">Kalshi combos to front-run</div>
             <div className="text-xs text-slate-400">6+ reb & 6+ ast combos for these starters, priced against the devigged books before Kalshi adjusts</div>
           </div>
-          <div className="flex items-center gap-2"><BetAmount />
+          <div className="flex items-center gap-2">
           <button data-testid="rescan-lines-btn" onClick={scan} disabled={loading}
             className="inline-flex items-center gap-2 btn-shine btn-gold rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-60 transition-colors">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Scanning…" : "Rescan lines"}
@@ -116,8 +116,10 @@ export const LineupPanel = ({ r, g, settings }) => {
                 <th className="py-2.5 px-4 text-right">EV</th><th />
               </tr></thead>
               <tbody>{combos.map((c, i) => <ComboRow key={c.name} c={c} i={i} p={lineup.find((x) => x.key === c.player)} bet={{
-                busy: !!kb.placing[betKey(data.game, c.legs)], done: !!kb.placed[betKey(data.game, c.legs)],
-                onBet: () => kb.place({ id: betKey(data.game, c.legs), tickers: c.legs.map((l) => l.ticker), price: c.price, label: c.name, url: kalshiComboUrl(c.combo_ticker, c.ticker) }) }} />)}</tbody>
+                done: !!kb.placed[betKey(data.game, c.legs)],
+                onBet: () => { const p = lineup.find((x) => x.key === c.player); kb.open({ id: betKey(data.game, c.legs), tickers: c.legs.map((l) => l.ticker), price: c.price, ev: c.ev,
+                  player: p?.name || c.name, headshot: p?.headshot, game: `${g.away} @ ${g.home}`, ladder: c.ladder,
+                  legs: c.legs.map((l) => `${l.threshold}+ ${l.market}`), url: kalshiComboUrl(c.combo_ticker, c.ticker) }); } }} />)}</tbody>
             </table>
           )}
         </div>
