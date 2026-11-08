@@ -24,8 +24,8 @@ const Liquidity = ({ ladder }) => (
     </div>
     {ladder?.slice(0, 3).map((q, i) => (
       <div key={i} data-testid={`bet-dialog-maker-${i + 1}`} className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-1.5 font-mono text-xs">
-        <span className="text-slate-400">Maker {i + 1}</span>
-        <span className="text-white">{odds(q.price)}{q.contracts ? <span className="text-slate-400"> · ${(q.contracts * q.price).toFixed(2)}</span> : null}</span>
+        <span className="text-white">{odds(q.price)}</span>
+        <span className="text-slate-400">{q.contracts ? `$${(q.contracts * q.price).toFixed(2)}` : "—"}</span>
       </div>
     ))}
     {ladder?.length > 0 && <p className="text-[10px] text-slate-500">Dollar size each maker quoted at that price on the last scan. Makers re-quote your exact amount when you place.</p>}
@@ -59,9 +59,8 @@ export const BetDialog = ({ play, onClose, onPlace, busy }) => {
           {play.legs.map((l) => <span key={l} className="rounded-md bg-white px-2 py-1 text-xs font-bold text-black">{l}</span>)}
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Stat label="Odds" testid="bet-dialog-odds">{odds(play.price)}</Stat>
-          <Stat label="Price" testid="bet-dialog-price">{(play.price * 100).toFixed(play.price < 0.1 ? 1 : 0)}¢</Stat>
           <Stat label="EV" testid="bet-dialog-ev"><span className={play.ev > 0 ? "text-emerald-400" : "text-slate-300"}>{play.ev == null ? "—" : `${play.ev > 0 ? "+" : ""}${(play.ev * 100).toFixed(1)}%`}</span></Stat>
         </div>
         {play.moved && <p data-testid="bet-dialog-moved" className="-mt-2 text-xs text-amber-300">Price moved since the scan. This is the new Kalshi price.</p>}
@@ -85,7 +84,7 @@ export const BetDialog = ({ play, onClose, onPlace, busy }) => {
 
         {linked ? (
           <button data-testid="bet-dialog-place" onClick={place} disabled={busy || !(dollars > 0)}
-            className="flex w-full items-center justify-center gap-2 h-12 rounded-xl bg-white font-semibold text-slate-950 hover:bg-slate-200 hover:-translate-y-0.5 transition-[background-color,transform] disabled:opacity-60 disabled:hover:translate-y-0">
+            className="flex w-full items-center justify-center gap-2 h-12 rounded-xl bg-[#00D992] font-semibold text-black hover:bg-[#00C483] hover:-translate-y-0.5 transition-[background-color,transform] disabled:opacity-60 disabled:hover:translate-y-0">
             {busy ? <><Loader2 className="h-5 w-5 animate-spin" /> Placing on Kalshi…</> : `Bet ${money(dollars)} to win ${money(Math.max(payout - dollars, 0))}`}
           </button>
         ) : (
