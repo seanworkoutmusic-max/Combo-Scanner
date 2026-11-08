@@ -23,11 +23,12 @@ const Liquidity = ({ ladder }) => (
       <span className="text-slate-500">{ladder?.length ? `${ladder.length} market maker${ladder.length > 1 ? "s" : ""} quoting` : "Checked live when you place"}</span>
     </div>
     {ladder?.slice(0, 3).map((q, i) => (
-      <div key={i} className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-1.5 font-mono text-xs">
-        <span className="text-slate-400">{i === 0 ? "Best price" : `Maker ${i + 1}`}</span>
-        <span className="text-white">{odds(q.price)} <span className="text-slate-500">· {Math.round(q.price * 100)}¢</span></span>
+      <div key={i} data-testid={`bet-dialog-maker-${i + 1}`} className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-1.5 font-mono text-xs">
+        <span className="text-slate-400">Maker {i + 1}</span>
+        <span className="text-white">{odds(q.price)}{q.contracts ? <span className="text-slate-400"> · ${(q.contracts * q.price).toFixed(2)}</span> : null}</span>
       </div>
     ))}
+    {ladder?.length > 0 && <p className="text-[10px] text-slate-500">Dollar size each maker quoted at that price on the last scan. Makers re-quote your exact amount when you place.</p>}
   </div>
 );
 
