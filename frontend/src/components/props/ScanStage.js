@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles, Check } from "lucide-react";
+import { Loader2, Check, Search } from "lucide-react";
 import { PlayerPhoto } from "./PlayerPhoto";
 
 const STEPS = [
@@ -64,8 +64,8 @@ export const ScanReady = ({ onScan, games }) => (
           {POINTS.map((t) => <li key={t} className="flex items-start gap-2.5 text-sm text-slate-300"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#00D992]" />{t}</li>)}
         </ul>
         <button data-testid="scanner-scan-btn" onClick={onScan}
-          className="btn-shine mt-7 inline-flex items-center gap-2 h-12 px-7 rounded-xl btn-gold text-base font-bold hover:-translate-y-0.5 transition-[background-color,transform]">
-          <Sparkles className="h-4 w-4" /> Scan all {games ? `${games} ` : ""}games
+          className="mt-7 inline-flex items-center gap-2.5 h-12 px-7 rounded-xl border border-[#00D992]/40 bg-[#00D992]/10 text-base font-semibold text-[#00D992] hover:bg-[#00D992]/20 hover:border-[#00D992]/60 hover:-translate-y-0.5 transition-[background-color,border-color,transform]">
+          <Search className="h-4 w-4" strokeWidth={2.5} /> Scan all {games ? `${games} ` : ""}games
         </button>
       </div>
       <ExampleCard />
