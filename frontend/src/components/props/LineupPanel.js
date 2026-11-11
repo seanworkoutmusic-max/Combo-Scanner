@@ -119,7 +119,7 @@ export const LineupPanel = ({ r, g, settings }) => {
                 done: !!kb.placed[betKey(data.game, c.legs)],
                 onBet: () => { const p = lineup.find((x) => x.key === c.player); kb.open({ id: betKey(data.game, c.legs), tickers: c.legs.map((l) => l.ticker), price: c.price, ev: c.ev,
                   player: p?.name || c.name, headshot: p?.headshot, game: `${g.away} @ ${g.home}`, ladder: c.ladder,
-                  legs: c.legs.map((l) => `${l.threshold}+ ${l.market}`), url: kalshiComboUrl(c.combo_ticker, c.ticker),
+                  legsDetail: c.legs.map((l) => ({ market: l.market, threshold: l.threshold })), fair: c.fair, url: kalshiComboUrl(c.combo_ticker, c.ticker),
                   track: (fill) => addBet({ player: p?.name || c.name, team: r.team, headshot: p?.headshot, game_code: data.game, game_label: `${g.away} @ ${g.home}`,
                     combo: "6+ Rebounds & 6+ Assists", legs: c.legs, price: fill.price, ev: c.ev, stake: fill.cost, combo_ticker: fill.market_ticker,
                     books: Object.fromEntries(Object.entries(c.sgp || {}).map(([b, v]) => [`${b}_sgp`, v])) }).then(() => true).catch((e) => { toast.error(errMsg(e)); return false; }) }); } }} />)}</tbody>

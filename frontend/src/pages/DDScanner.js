@@ -272,8 +272,9 @@ export default function DDScanner({ settings }) {
     const id = betKey(r.game.code, r.combos[0].legs);
     const c = r.combos[0];
     return { done: !!kb.placed[id], onBet: () => kb.open({ id, tickers: c.legs.map((l) => l.ticker), price: r.price, ev: r.ev,
-      player: r.name, headshot: r.headshot, game: `${r.game.code.slice(-6, -3)} @ ${r.game.code.slice(-3)}`, ladder: c.live?.ladder,
-      legs: c.legs.map((l) => `${l.threshold}+ ${l.market}`), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), track: (fill) => onTrack(r, fill) }) };
+      player: r.name, headshot: r.headshot, game: `${r.game.code.slice(-6, -3)} @ ${r.game.code.slice(-3)}`, ladder: c.live?.ladder, fetchedAt: c.live?.fetched_at,
+      fair: r.fair, legsDetail: c.legs.map((l) => ({ market: l.market, threshold: l.threshold })),
+      books: SGP_BOOKS.filter(([b]) => r.sgp?.[b] != null).map(([b, l]) => [l, r.sgp[b]]).sort((a, b) => b[1] - a[1]), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), track: (fill) => onTrack(r, fill) }) };
   };
 
   const rows = useMemo(() => (data?.players || []).map((p) => {
@@ -283,7 +284,7 @@ export default function DDScanner({ settings }) {
     const td10 = legs.length === 3 && legs[0].market === "Points" && legs[0].threshold === 10 && legs[1].threshold === 10;
     const src = hasSgp ? p.sgp : td10 ? p.books : null;
     const fair = src ? fairFrom(src, settings.singleHold) : null;
-    return { ...p, price, avg: src ? marketAvg(src) : null, ev: evPct(fair, price, settings.fees) };
+    return { ...p, price, fair, avg: src ? marketAvg(src) : null, ev: evPct(fair, price, settings.fees) };
   }).filter((r) => r.ev != null).sort((a, b) => b.ev - a.ev)
     .filter((r, i, arr) => !all || arr.findIndex((x) => x.key === r.key && x.game.code === r.game.code) === i),
   [data, settings.singleHold, settings.fees, all, kb.overrides]);
