@@ -125,3 +125,10 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Older no-password accounts claim via emailed set-password link
 - Removed dotted background; Parlay Builder removed; Outliers -> Market Outliers; Bet Tracker -> Your Bets
 - PENDING: EMERGENT_EMAIL_KEY not provisioned yet -> reset/claim emails return 503
+
+## 2026-11 Guest browsing + Resend BYOK
+- Site browsable without account; bets/performance/live/Kalshi trading need sign-in (SignInPrompt, Sign in nav)
+- Reset emails switched to user-owned Resend (RESEND_API_KEY, SENDER_EMAIL) - PENDING keys (user skipped); reset tokens stored as sha256
+
+## 2026-11 Back to Google sign-in (optional)
+- Reverted email/password; Emergent Google auth only for Kalshi link + in-app betting; guests use all tools; bet tracker shared again (no user_id filter)

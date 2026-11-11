@@ -3,11 +3,7 @@ import axios from "axios";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 axios.defaults.withCredentials = true;
 
-export const login = (body) => axios.post(`${API}/auth/login`, body).then((r) => r.data);
-export const register = (body) => axios.post(`${API}/auth/register`, body).then((r) => r.data);
-export const refreshSession = () => axios.post(`${API}/auth/refresh`).then((r) => r.data);
-export const forgotPassword = (body) => axios.post(`${API}/auth/forgot-password`, body).then((r) => r.data);
-export const resetPassword = (body) => axios.post(`${API}/auth/reset-password`, body).then((r) => r.data);
+export const postSession = (session_id) => axios.post(`${API}/auth/session`, { session_id }).then((r) => r.data);
 export const getMe = () => axios.get(`${API}/auth/me`).then((r) => r.data);
 export const logout = () => axios.post(`${API}/auth/logout`).then((r) => r.data);
 export const getKalshiAccount = () => axios.get(`${API}/kalshi/account`).then((r) => r.data);

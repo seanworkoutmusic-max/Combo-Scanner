@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the change that lets people browse without an account. Backend pytest: 19/19 passed. Public data routes (status, games, scanner/games, scanner/board, live-tracker, injuries, outliers) work with no auth. Every bets route, every Kalshi account/link/bet route and auth/me return 401 when signed out, and they still work once signed in. UI, signed out (desktop + mobile): /kalshi loads straight into the scanner with no login wall. 'Scan all 6 games' worked and returned 2 rows. Market Outliers loads. The sidebar and mobile nav say 'Sign in'. /bets, /performance, /live and /sean show the signin-prompt card. Track (+) shows the toast 'Sign in to track bets' with a Sign in action and does not mark the row as tracked. The Bet dialog opens with price, EV and order book, and shows 'Sign in to place bet' in place of Place/Link; that button closes the dialog and goes to /account, where the embedded Login form appears. Embedded sign-in with test.user lands on /kalshi, the sidebar then says 'Account', and Your Bets and Performance load. Sign out returns to the signed-out state and the scanner still works. No bugs block the feature.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/props/kalshi-quote", "issue": "Now open to anyone who is not signed in. It creates combo markets and RFQs with the site owner's server Kalshi key (kalshi_auth.live_combo_quote). It never accepts a quote and caches for 30s, but anyone can spam RFQs on the owner's Kalshi account. Consider requiring sign-in or adding a per-IP rate limit."},
+      {"endpoint": "POST /api/scanner/sgp-fill, POST /api/injuries/lines, GET /api/scanner/board", "issue": "Now public. They use the OddsBlaze quota (29 SGP/min) and Kalshi API calls, so signed-out traffic or bots can drain the quota for real users. Consider a simple per-IP rate limit."},
+      {"endpoint": "POST /api/auth/login", "issue": "Carried over from iteration_25: the lockout identifier uses request.client.host (the ingress pod IP), so the 5-failure lockout never triggers. This round did not retest it."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Login (embedded and standalone)", "issues": ["The subtitle still says 'Sign in to scan Kalshi combos and track your bets.' Scanning no longer needs an account, so it should be something like 'Sign in to track bets and place them on Kalshi.'"]},
+      {"screen": "Sign-in redirect", "issues": ["Signing in from the 'Sign in to see your bets' prompt on /bets (or from the Bet dialog) always lands on the scanner, not back on the page or play the user came from. Consider returning to the previous tab."]},
+      {"screen": "SGP Scanner table (desktop)", "issues": ["The header has both 'FD'/'DK' columns (all dashes) and 'FanDuel'/'DraftKings' columns, which looks like duplicate book columns. This may not be from this change, but it confuses signed-out visitors."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_anon_browse_api.py", "/app/test_reports/pytest/pytest_anon_browse.xml"],
+  "action_items": [
+    "Optional: require sign-in or add a rate limit on /api/props/kalshi-quote (it uses the owner's Kalshi key)",
+    "Optional: per-IP rate limit on the public OddsBlaze-heavy routes (scanner/board, sgp-fill, injuries/lines)",
+    "Update the Login 'signin' subtitle copy in Login.js COPY.signin",
+    "Still open from iteration_25: fix the login lockout IP (X-Forwarded-For)"
+  ],
+  "critical_code_review_comments": [
+    "server.py: api_router no longer depends on current_user. bets.py and kalshi_link.py each add Depends(current_user) per route, and all were verified to return 401. Any new user-specific route must add the dependency explicitly, because the default is now open.",
+    "Signed out, AuthGate calls getMe and then refreshSession, which gives 2 expected 401s in the console on every load. This is harmless.",
+    "/injuries maps to the scanner on purpose (PATH_TAB), so it is not a bug."
+  ],
+  "updated_files": ["/app/backend/tests/test_anon_browse_api.py"],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100%"},
+  "seed_data_creation": "None. Signed in as test.user@example.com only; no bets were created and no Kalshi key was linked.",
+  "test_credentials": "test.user@example.com / TestPass123! works",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Signed-out browsing is verified. test_anon_browse_api.py checks which routes are public and which return 401. In the UI, the row Bet button is inside the visible [data-testid^=scanner-row-]; use row.get_by_role('button', name='Bet'), because the first [data-testid$=-open] belongs to the hidden mobile card."
+}

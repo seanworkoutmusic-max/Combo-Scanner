@@ -4,8 +4,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 from bson import ObjectId
 import logging
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
-from auth import current_user
+from fastapi import APIRouter, HTTPException
 import espn
 import kalshi
 from kalshi import norm_name
@@ -70,22 +69,22 @@ def make_router(db):
     col = db.bets
 
     @r.get("")
-    async def list_bets(u=Depends(current_user)):
+    async def list_bets():
         """Today's bets only (ET slate date; the day rolls over at 6am ET so late games stay visible)."""
         day = (datetime.now(ET) - timedelta(hours=6)).strftime("%y%b%d").upper()
-        docs = await col.find({"user_id": u["user_id"], "game_code": {"$regex": f"^{day}"}}).sort("created_at", -1).to_list(2000)
+        docs = await col.find({"game_code": {"$regex": f"^{day}"}}).sort("created_at", -1).to_list(2000)
         return [Bet.from_mongo(d).model_dump() for d in docs]
 
     @r.get("/all")
-    async def all_bets(u=Depends(current_user)):
+    async def all_bets():
         """Every tracked bet across all days (oldest first) for the Results page."""
-        docs = await col.find({"user_id": u["user_id"]}).sort("created_at", 1).to_list(10000)
+        docs = await col.find({}).sort("created_at", 1).to_list(10000)
         return [Bet.from_mongo(d).model_dump() for d in docs]
 
     @r.post("/grade")
-    async def grade_bets(u=Depends(current_user)):
+    async def grade_bets():
         """Live/final ESPN grading: all legs hit -> won (even mid-game); final with a miss -> lost; final with player DNP -> void."""
-        pending = [Bet.from_mongo(d) for d in await col.find({"user_id": u["user_id"], "status": "pending"}).to_list(2000)]
+        pending = [Bet.from_mongo(d) for d in await col.find({"status": "pending"}).to_list(2000)]
         boxes, graded, live = {}, 0, {}
         for b in pending:
             info = kalshi.parse_game_code(b.game_code)
@@ -118,9 +117,9 @@ def make_router(db):
         return {"graded": graded, "live": live}
 
     @r.post("")
-    async def add_bet(b: BetIn, u=Depends(current_user)):
+    async def add_bet(b: BetIn):
         bet = Bet(**b.model_dump())
-        res = await col.insert_one({**bet.to_mongo(), "user_id": u["user_id"]})
+        res = await col.insert_one(bet.to_mongo())
         bet.id = str(res.inserted_id)
         return bet.model_dump()
 
@@ -130,15 +129,15 @@ def make_router(db):
         return ObjectId(bet_id)
 
     @r.patch("/{bet_id}")
-    async def set_status(bet_id: str, s: StatusIn, u=Depends(current_user)):
-        doc = await col.find_one_and_update({"_id": _oid(bet_id), "user_id": u["user_id"]}, {"$set": {"status": s.status, "auto_graded": False}}, return_document=True)
+    async def set_status(bet_id: str, s: StatusIn):
+        doc = await col.find_one_and_update({"_id": _oid(bet_id)}, {"$set": {"status": s.status, "auto_graded": False}}, return_document=True)
         if not doc:
             raise HTTPException(404, "Bet not found")
         return Bet.from_mongo(doc).model_dump()
 
     @r.delete("/{bet_id}")
-    async def delete_bet(bet_id: str, u=Depends(current_user)):
-        if not (await col.delete_one({"_id": _oid(bet_id), "user_id": u["user_id"]})).deleted_count:
+    async def delete_bet(bet_id: str):
+        if not (await col.delete_one({"_id": _oid(bet_id)})).deleted_count:
             raise HTTPException(404, "Bet not found")
         return {"ok": True}
 

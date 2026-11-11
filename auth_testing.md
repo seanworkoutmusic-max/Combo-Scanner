@@ -1,13 +1,28 @@
-# Auth Testing Playbook (email/password JWT)
+# Auth-Gated App Testing Playbook (Emergent Google Auth)
 
-Step 1: MongoDB Verification
-mongosh --eval "use('test_database'); db.users.findOne({email:'test.user@example.com'},{password_hash:1})"
-Verify: bcrypt hash starts with $2b$; indexes users.email (unique), login_attempts.identifier, password_reset_tokens.expires_at (TTL).
+Step 1: Create Test User & Session
+mongosh --eval "
+use('test_database');
+var userId = 'test-user-' + Date.now();
+var sessionToken = 'test_session_' + Date.now();
+db.users.insertOne({user_id: userId, email: 'test.user.' + Date.now() + '@example.com', name: 'Test User', picture: 'https://via.placeholder.com/150', created_at: new Date()});
+db.user_sessions.insertOne({user_id: userId, session_token: sessionToken, expires_at: new Date(Date.now() + 7*24*60*60*1000), created_at: new Date()});
+print('Session token: ' + sessionToken);
+print('User ID: ' + userId);
+"
 
-Step 2: API Testing
-curl -c cookies.txt -X POST $API/api/auth/login -H "Content-Type: application/json" -d '{"email":"test.user@example.com","password":"TestPass123!"}'
-curl -b cookies.txt $API/api/auth/me
-Login returns the user and sets access_token + refresh_token cookies.
+Step 2: Test Backend API
+curl -X GET "$API/api/auth/me" -H "Authorization: Bearer YOUR_SESSION_TOKEN"
+curl -X GET "$API/api/bets" -H "Authorization: Bearer YOUR_SESSION_TOKEN"
 
-Step 3: Browser
-Log in through the form on / (data-testid auth-email-input, auth-password-input, auth-submit-btn).
+Step 3: Browser Testing
+await page.context.add_cookies([{"name": "session_token", "value": "YOUR_SESSION_TOKEN", "domain": "<preview host>", "path": "/", "httpOnly": True, "secure": True, "sameSite": "None"}])
+await page.goto("<preview url>")
+
+Checklist
+- users have user_id (custom), sessions user_id matches
+- all queries use {"_id": 0}
+- /api/auth/me returns user; app loads without redirect to login
+
+Clean test data
+mongosh --eval "use('test_database'); db.users.deleteMany({email: /test\.user\./}); db.user_sessions.deleteMany({session_token: /test_session/});"

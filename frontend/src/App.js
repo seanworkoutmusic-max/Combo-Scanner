@@ -13,7 +13,7 @@ import Login from "./pages/Login";
 import Account from "./pages/Account";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
-import { getGames, getStatus, getMe, refreshSession, errMsg } from "./lib/api";
+import { getGames, getStatus, getMe, postSession, errMsg } from "./lib/api";
 
 const DEFAULTS = { method: "mult", source: "blend", fees: true, minEv: 0, positiveOnly: false, sgpHold: 0, books: null, parlayHold: 15, singleHold: 5 };
 
@@ -29,49 +29,33 @@ const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "scanner", 
 const TAB_PATH = { scanner: "/kalshi", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
-const SignInPrompt = ({ onSignIn }) => (
-  <div data-testid="signin-prompt" className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-[#181818] p-8 text-center scan-fade-in">
-    <h2 className="font-display text-2xl font-bold tracking-tight text-white">Sign in to see your bets</h2>
-    <p className="mt-2 text-sm text-slate-400">Your Bets, Performance and the in-game tracker are saved to your account.</p>
-    <button data-testid="signin-prompt-btn" onClick={onSignIn} className="mt-6 h-11 px-6 rounded-xl bg-white text-sm font-semibold text-black hover:bg-slate-200 transition-colors">Sign in or create account</button>
-  </div>
-);
-
 const Splash = () => (
   <div data-testid="auth-loading" className="min-h-screen bg-[#121212] grid place-items-center"><Loader2 className="h-7 w-7 animate-spin text-white" /></div>
 );
 
-// Email/password sign-in gate; undefined = checking, null = signed out. Access tokens are refreshed once on a 401.
+// Optional Google sign-in (Emergent Auth); only needed to place Kalshi bets. undefined = checking, null = guest.
 export default function AuthGate() {
   const [user, setUser] = useState(undefined);
   const done = useRef(false);
   useEffect(() => {
-    let refreshing = null;
-    const i = axios.interceptors.response.use((r) => r, async (e) => {
-      const cfg = e.config || {};
-      if (e.response?.status !== 401 || cfg.url?.includes("/api/auth/") || cfg._retried) {
-        if (e.response?.status === 401 && cfg._retried) setUser(null);
-        return Promise.reject(e);
-      }
-      try {
-        refreshing = refreshing || refreshSession().finally(() => { refreshing = null; });
-        await refreshing;
-      } catch {
-        setUser(null);
-        return Promise.reject(e);
-      }
-      return axios({ ...cfg, _retried: true });
+    const i = axios.interceptors.response.use((r) => r, (e) => {
+      if (e.response?.status === 401 && !e.config?.url?.includes("/api/auth/")) setUser(null);
+      return Promise.reject(e);
     });
     return () => axios.interceptors.response.eject(i);
   }, []);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    if (window.location.pathname === "/reset-password") { setUser(null); return; }
-    getMe().catch(() => refreshSession()).then(setUser).catch(() => setUser(null));
+    const sid = new URLSearchParams(window.location.hash.slice(1)).get("session_id");
+    if (sid) {
+      window.history.replaceState({}, "", window.location.pathname);
+      postSession(sid).then(setUser).catch(() => setUser(null));
+    } else {
+      getMe().then(setUser).catch(() => setUser(null));
+    }
   }, []);
   if (user === undefined) return <Splash />;
-  if (!user && window.location.pathname === "/reset-password") return <Login onSignedIn={setUser} />;
   return <App user={user} setUser={setUser} />;
 }
 
@@ -112,9 +96,7 @@ function App({ user, setUser }) {
       <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} signedIn={!!user} />
       <main className="lg:pl-16 min-[1440px]:pl-56 min-h-screen">
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
-          {!user && ["live", "bets", "sean", "results"].includes(tab) ? (
-            <SignInPrompt onSignIn={() => setTab("account")} />
-          ) : tab === "live" ? (
+          {tab === "live" ? (
             <LiveTracker />
           ) : tab === "bets" ? (
             <BetTracker />
@@ -125,7 +107,7 @@ function App({ user, setUser }) {
           ) : tab === "outliers" ? (
             <Outliers />
           ) : tab === "account" ? (
-            user ? <Account /> : <Login embedded onSignedIn={(u) => { setUser(u); setTab("scanner"); }} />
+            user ? <Account /> : <Login embedded />
           ) : (
             <DDScanner settings={settings} />
           )}
