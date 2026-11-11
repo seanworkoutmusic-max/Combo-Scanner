@@ -60,7 +60,7 @@ const Receipt = ({ r, play, onClose }) => {
       <div className="grid grid-cols-2 gap-2">
         <button data-testid="bet-receipt-track" onClick={track} disabled={tracked || saving}
           className={`flex items-center justify-center gap-2 h-11 rounded-xl text-sm font-semibold transition-colors ${tracked ? "bg-white/10 text-[#00D992]" : "bg-white text-black hover:bg-slate-200"} disabled:cursor-default`}>
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tracked ? <Check className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}{tracked ? "In Bet Tracker" : "Add to Bet Tracker"}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tracked ? <Check className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}{tracked ? "In Your Bets" : "Add to Your Bets"}
         </button>
         <button data-testid="bet-receipt-done" onClick={onClose} className="h-11 rounded-xl border border-slate-600 text-sm font-semibold text-white hover:bg-white/[0.06] transition-colors">Done</button>
       </div>

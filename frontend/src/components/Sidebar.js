@@ -1,12 +1,11 @@
-import { BookOpen, ClipboardList, Crosshair, Users, Layers, Search, TrendingUp, Zap, UserRound } from "lucide-react";
+import { BookOpen, ClipboardList, Crosshair, Users, Layers, Search, TrendingUp, UserRound } from "lucide-react";
 import { HowItWorks } from "./HowItWorks";
 
 const TABS = [
-  { id: "scanner", label: "SGP Scanner", testid: "nav-tab-scanner", icon: Search },
-  { id: "props", label: "Parlay Builder", testid: "nav-tab-props", icon: Layers },
-  { id: "outliers", label: "Outliers", testid: "nav-tab-outliers", icon: Zap },
+  { id: "scanner", label: "SGP Scanner", testid: "nav-tab-scanner", icon: Layers },
+  { id: "outliers", label: "Market Outliers", testid: "nav-tab-outliers", icon: Search },
   { id: "live", label: "In-Game Tracker", testid: "nav-tab-live", icon: Crosshair },
-  { id: "bets", label: "Bet Tracker", testid: "nav-tab-bets", icon: ClipboardList },
+  { id: "bets", label: "Your Bets", testid: "nav-tab-bets", icon: ClipboardList },
   { id: "results", label: "Performance", testid: "nav-tab-results", icon: TrendingUp },
 ];
 const INJURIES = { id: "injuries", label: "Injuries", testid: "nav-tab-injuries", icon: Users };

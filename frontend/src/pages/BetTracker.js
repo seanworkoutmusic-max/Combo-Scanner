@@ -115,7 +115,7 @@ export default function BetTracker() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            <ClipboardList className="h-8 w-8 text-white" /> Bet Tracker
+            <ClipboardList className="h-8 w-8 text-white" /> Your Bets
           </h1>
           <p className="text-sm text-slate-400 mt-1">Today's combos you added with + on the TD Scanner, locked at the Kalshi price and EV from the moment you added it. Resets each day at 6am ET.</p>
         </div>

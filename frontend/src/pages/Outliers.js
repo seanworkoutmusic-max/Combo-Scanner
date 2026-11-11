@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { RefreshCw, Zap } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { getOutliers, errMsg } from "../lib/api";
 import { fmtAmerican } from "../lib/ev";
 import { TeamLogo } from "../components/props/TeamLogo";
@@ -77,7 +77,7 @@ export default function Outliers() {
     <div data-testid="outliers-page" className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Zap className="h-8 w-8 text-white" /> Outliers</h1>
+          <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Search className="h-8 w-8 text-white" /> Market Outliers</h1>
           <p className="text-sm text-slate-400 mt-1">NBA player-prop overs where Fanatics pays more than DraftKings, FanDuel, BetMGM and Hard Rock.</p>
         </div>
         <button data-testid="outliers-refresh-btn" onClick={load} disabled={loading}
