@@ -29,15 +29,6 @@ const PriceCards = ({ play }) => (
   </div>
 );
 
-const BestBooks = ({ books }) => books?.length > 0 && (
-  <div data-testid="bet-dialog-books" className="flex items-center justify-between gap-3 text-sm">
-    <span className="shrink-0 whitespace-nowrap text-slate-400">Best sportsbook</span>
-    <span className="truncate text-slate-400">{books.slice(0, 2).map(([l, v], i) => (
-      <span key={l}>{i > 0 && " · "}<span className={i === 0 ? "font-mono font-bold text-white" : "font-mono"}>{fmtAmerican(v)}</span> {l}</span>
-    ))}</span>
-  </div>
-);
-
 const OrderBook = ({ ladder, fetchedAt, fair }) => {
   const rows = [...(ladder || [])].slice(0, 3).reverse();
   const max = Math.max(...rows.map((q) => q.contracts * q.price), 0.01);
@@ -130,13 +121,12 @@ export const BetDialog = ({ play, onClose, onPlace, busy, receipt }) => {
           <div className="min-w-0">
             <DialogTitle data-testid="bet-dialog-player" className="font-display text-lg font-bold tracking-tight truncate">{play.player}</DialogTitle>
             <div data-testid="bet-dialog-combo" className="text-sm font-semibold text-white truncate">{play.legsDetail.map((l) => `${l.threshold}+ ${l.market}`).join(" · ")}</div>
-            <DialogDescription className="text-xs text-slate-400 truncate">{play.game} · {play.legsDetail.length}-leg SGP</DialogDescription>
+            <DialogDescription className="sr-only">{play.game}</DialogDescription>
           </div>
         </div>
         {receipt ? <Receipt r={receipt} play={play} onClose={onClose} /> : (<>
         <PriceCards play={play} />
         {play.moved && <p data-testid="bet-dialog-moved" className="-mt-2 text-xs text-amber-300">Price moved since the scan. This is the new Kalshi price.</p>}
-        <BestBooks books={play.books} />
         <OrderBook ladder={play.ladder} fetchedAt={play.fetchedAt} fair={play.fair} />
 
         <div className="space-y-2">
