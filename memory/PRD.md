@@ -119,3 +119,9 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - One-tap Bet places combo via RFQ accept with users key (kalshi_auth.place_combo_bet); blocks if price worse (price_changed); bet amount input in header; open-on-Kalshi icon kept; no auto-track
 - SGP scanner per-game streaming load, mobile cards, pts+reb filters, gold scan buttons
 - Backlog: verify a real fill end-to-end; Parlay Builder in-app bet; /sean shared page now per-account
+
+## 2026-11 Email/password accounts
+- Replaced Google sign-in with email+password JWT (auth.py), forgot/reset via Emergent managed Resend (email_send.py, EMAIL_FROM_NAME "Combo Edge Scanner")
+- Older no-password accounts claim via emailed set-password link
+- Removed dotted background; Parlay Builder removed; Outliers -> Market Outliers; Bet Tracker -> Your Bets
+- PENDING: EMERGENT_EMAIL_KEY not provisioned yet -> reset/claim emails return 503

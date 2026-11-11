@@ -1,0 +1,38 @@
+{
+  "summary": "Email/password JWT auth tested end-to-end (backend pytest 18/19 + Playwright UI). Register, duplicate/case-insensitive duplicate, short password, legacy no-password claim (returns 503 'Email is temporarily unavailable' since EMERGENT_EMAIL_KEY unset; no password attached, no cookies set, UI shows auth-error cleanly), login ok/wrong pw, refresh (new cookies), Bearer fallback, refresh token rejected as access, logout, forgot (unknown email ok, known email 503), reset-password (valid/used/expired tokens), per-account bet isolation, 401 gate all work. UI: sign-in only page, no Google, signup -> /kalshi, new account Your Bets empty, Account Sign out -> sign-in page (persists after reload), reset page flow + reuse error, silent refresh when access cookie removed. No radial-gradient/dot grid on login, scanner, live, bets. ONE BUG: login lockout never triggers behind the ingress.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/login", "issue": "Brute-force lockout ineffective: identifier uses request.client.host, which is the rotating ingress pod IP (seen 10.79.138.2 and 10.79.138.5 for the same client). Fail counts are split across several IP keys, so 6+ wrong attempts all return 401 and the correct password still returns 200 (expected 429). Fix: take the client IP from the first X-Forwarded-For entry (fallback to request.client.host), or key the counter on email only.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/auth/forgot-password", "issue": "Lets someone check whether an email has an account while the email key is missing: an unknown email returns 200 {ok:true} and a known email returns 503. Login also says 'This account doesn't have a password yet' for no-password accounts. Acceptable for UX, but worth knowing."},
+      {"endpoint": "POST /api/auth/register (legacy)", "issue": "Returns 503 until EMERGENT_EMAIL_KEY is provisioned (expected, per the request)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "After Sign out", "issues": ["URL stays at /account while the sign-in page shows. This is cosmetic; after signing in again the user lands on Account instead of the scanner."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_email_auth_api.py", "/app/test_reports/pytest/pytest_email_auth.xml"],
+  "action_items": [
+    "Fix the login lockout identifier in auth.py login(): use the X-Forwarded-For first IP or key on email, so 5 fails -> 429",
+    "Provision EMERGENT_EMAIL_KEY so forgot-password and legacy claim emails send",
+    "Remove obsolete /app/backend/tests/test_auth_accounts_api.py (it uses old Google session_token cookies that no longer exist)"
+  ],
+  "critical_code_review_comments": [
+    "auth.py login: request.client.host behind k8s ingress is not the real client IP (root cause of the lockout bug)",
+    "Unused .dot-grid/.grid-bg CSS classes are still in index.css. Nothing uses them, so it is just dead code.",
+    "Refresh tokens are stateless JWTs and logout only clears cookies, so a stolen refresh token stays valid for 7 days. Consider a server-side token version."
+  ],
+  "updated_files": ["/app/backend/tests/test_email_auth_api.py"],
+  "success_rate": {"backend": "95% (18/19)", "frontend": "100%"},
+  "seed_data_creation": "Temporary users (legacy.x@example.com, test_reset_ui, test_ui_*, test_* pytest users) and reset tokens were created and then deleted by user_id. Remaining users: test.user.1, seanworkoutmusic, test.user, heyimscribb (untouched). meta.legacy_bets untouched.",
+  "test_credentials": "test.user@example.com / TestPass123! works",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0 or the default xdist. test_lockout_after_5_fails will fail until the identifier fix lands. Email key is missing, so forgot/legacy return 503. The file cleans up after itself through a module fixture using mongosh.",
+  "rca of the issue": "Repro: register a throwaway account, send 6 bad logins through the public URL. db.login_attempts then holds two docs ('10.79.138.2:email' count 3 and '10.79.138.5:email' count 3), and no lock is set. Mitigation: ip = request.headers.get('x-forwarded-for','').split(',')[0].strip() or request.client.host."
+}

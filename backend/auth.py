@@ -155,7 +155,8 @@ async def register(body: RegisterIn, request: Request, response: Response):
 async def login(body: LoginIn, request: Request, response: Response):
     db = _db["db"]
     email = body.email.lower()
-    ident = f"{request.client.host if request.client else '?'}:{email}"
+    ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "?")
+    ident = f"{ip}:{email}"
     a = await db.login_attempts.find_one({"identifier": ident}, {"_id": 0})
     now = datetime.now(timezone.utc)
     lock = a and a.get("locked_until")
