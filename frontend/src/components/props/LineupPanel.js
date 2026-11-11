@@ -126,7 +126,7 @@ export const LineupPanel = ({ r, g, settings }) => {
             </table>
           )}
         </div>
-        {data?.sgp_pending > 0 && <div className="text-xs text-slate-500">Some book odds are still loading (rate limit) — rescan in a minute for more.</div>}
+        {data?.sgp_pending > 0 && <div className="text-xs text-slate-500">Some book odds are still coming in. Rescan in a minute for more.</div>}
       </div>
     </div>
   );
