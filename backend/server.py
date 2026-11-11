@@ -329,14 +329,14 @@ async def live_tracker(date: Optional[str] = Query(None, pattern=r"^\d{8}$"), in
 
 @api_router.get("/scanner/board")
 async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Optional[int] = Query(None, ge=3, le=15),
-                        reb: Optional[int] = Query(None, ge=3, le=15), live: bool = False,
+                        reb: Optional[int] = Query(None, ge=3, le=15), ast: Optional[int] = Query(None, ge=3, le=15), live: bool = False,
                         game: Optional[str] = Query(None, pattern=r"^[0-9A-Z]{10,14}$")):
     """Every Kalshi game's triple-double combos (or reb+ast combos when ra is set), with book odds and exact-leg SGP prices.
     live=true: only games in progress, live SGP prices, current box-score stats, combos already hit hidden."""
     if not td_pts and not ra:
         td_pts = 10
     reb_ast = ra or 10
-    td_book = td_pts == 10 and reb_ast == 10 and not reb  # FD/DK list regular odds only for the plain 10+ triple-double
+    td_book = td_pts == 10 and reb_ast == 10 and not reb and not ast  # FD/DK list regular odds only for the plain 10+ triple-double
     t0 = time.monotonic()
     games = await kalshi_props.load_props()
     if game:
@@ -352,7 +352,7 @@ async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Op
     for g, (bk, _) in zip(games.values(), books):
         for p in g["players"].values():
             odds = (bk.get(p["key"]) or {}).get("odds") or {}
-            legs = [_pick(p["markets"], "Rebounds", reb)] if reb else [_pick(p["markets"], "Rebounds", reb_ast), _pick(p["markets"], "Assists", reb_ast)]
+            legs = [_pick(p["markets"], "Rebounds", reb)] if reb else [_pick(p["markets"], "Assists", ast)] if ast else [_pick(p["markets"], "Rebounds", reb_ast), _pick(p["markets"], "Assists", reb_ast)]
             if td_pts:
                 legs.insert(0, _pick(p["markets"], "Points", td_pts) or min(
                     (l for l in p["markets"].get("Points", []) if (l["threshold"] or 0) > td_pts), key=lambda l: l["threshold"], default=None))
