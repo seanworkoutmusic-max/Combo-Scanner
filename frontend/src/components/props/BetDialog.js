@@ -30,7 +30,7 @@ const PriceCards = ({ play }) => (
 );
 
 const OrderBook = ({ ladder, fetchedAt, fair }) => {
-  const rows = [...(ladder || [])].slice(0, 3).reverse();
+  const rows = [...(ladder || [])].slice(0, 3);
   const max = Math.max(...rows.map((q) => q.contracts * q.price), 0.01);
   return (
     <div data-testid="bet-dialog-liquidity" className="space-y-2">
