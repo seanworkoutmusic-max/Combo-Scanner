@@ -515,6 +515,7 @@ async def props_sgp(req: SlipReq):
 @app.on_event("startup")
 async def start_combo_scanner():
     asyncio.create_task(kalshi_props.combo_loop())
+    await auth.ensure_indexes()
 
 
 class QuoteReq(BaseModel):

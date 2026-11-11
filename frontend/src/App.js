@@ -14,7 +14,7 @@ import Login from "./pages/Login";
 import Account from "./pages/Account";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
-import { getGames, getStatus, getMe, postSession, errMsg } from "./lib/api";
+import { getGames, getStatus, getMe, refreshSession, errMsg } from "./lib/api";
 
 const DEFAULTS = { method: "mult", source: "blend", fees: true, minEv: 0, positiveOnly: false, sgpHold: 0, books: null, parlayHold: 15, singleHold: 5 };
 
@@ -34,27 +34,37 @@ const Splash = () => (
   <div data-testid="auth-loading" className="min-h-screen bg-[#121212] grid place-items-center"><Loader2 className="h-7 w-7 animate-spin text-white" /></div>
 );
 
-// Signs the visitor in (Google via Emergent Auth) before the app renders; undefined = checking, null = signed out.
+// Email/password sign-in gate; undefined = checking, null = signed out. Access tokens are refreshed once on a 401.
 export default function AuthGate() {
   const [user, setUser] = useState(undefined);
   const done = useRef(false);
   useEffect(() => {
-    const i = axios.interceptors.response.use((r) => r, (e) => { if (e.response?.status === 401) setUser(null); return Promise.reject(e); });
+    let refreshing = null;
+    const i = axios.interceptors.response.use((r) => r, async (e) => {
+      const cfg = e.config || {};
+      if (e.response?.status !== 401 || cfg.url?.includes("/api/auth/") || cfg._retried) {
+        if (e.response?.status === 401 && cfg._retried) setUser(null);
+        return Promise.reject(e);
+      }
+      try {
+        refreshing = refreshing || refreshSession().finally(() => { refreshing = null; });
+        await refreshing;
+      } catch {
+        setUser(null);
+        return Promise.reject(e);
+      }
+      return axios({ ...cfg, _retried: true });
+    });
     return () => axios.interceptors.response.eject(i);
   }, []);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    const sid = new URLSearchParams(window.location.hash.slice(1)).get("session_id");
-    if (sid) {
-      window.history.replaceState({}, "", window.location.pathname);
-      postSession(sid).then(setUser).catch((e) => { setUser(null); console.error(errMsg(e)); });
-    } else {
-      getMe().then(setUser).catch(() => setUser(null));
-    }
+    if (window.location.pathname === "/reset-password") { setUser(null); return; }
+    getMe().catch(() => refreshSession()).then(setUser).catch(() => setUser(null));
   }, []);
   if (user === undefined) return <Splash />;
-  if (!user) return <Login />;
+  if (!user) return <Login onSignedIn={setUser} />;
   return <App user={user} setUser={setUser} />;
 }
 
@@ -93,7 +103,7 @@ function App({ user, setUser }) {
     <AppCtx.Provider value={{ user, setUser, betAmount, setBetAmount, goTo: setTab }}>
     <div className="App min-h-screen bg-[#121212]">
       <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} />
-      <main className={`lg:pl-16 min-[1440px]:pl-56 min-h-screen ${["scanner", "live", "bets"].includes(tab) ? "dot-grid" : ""}`}>
+      <main className="lg:pl-16 min-[1440px]:pl-56 min-h-screen">
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
           {tab === "live" ? (
             <LiveTracker />
