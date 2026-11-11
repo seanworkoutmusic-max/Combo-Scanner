@@ -21,7 +21,7 @@ const EX = { name: "VJ Edgecombe", team: "PHI · BOS @ PHI", photo: "https://a.e
 
 const ExampleCard = () => (
   <div data-testid="scanner-example">
-    <div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold text-white">Find lines like this</span><span className="text-slate-500">Example</span></div>
+    <div className="mb-2 flex items-center justify-between text-xs"><span className="font-semibold text-white">Find lines like this</span></div>
     <div className="rounded-2xl border border-slate-800 bg-[#0E0E0E] overflow-hidden">
       <div className="p-4 space-y-4">
         <div className="flex items-start gap-3">
