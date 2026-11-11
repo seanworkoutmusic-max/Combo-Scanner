@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, Crosshair, Users, Layers, Search, TrendingUp, UserRound } from "lucide-react";
+import { BookOpen, ClipboardList, Crosshair, Layers, Search, TrendingUp, UserRound } from "lucide-react";
 import { HowItWorks } from "./HowItWorks";
 
 const TABS = [
@@ -8,7 +8,6 @@ const TABS = [
   { id: "bets", label: "Your Bets", testid: "nav-tab-bets", icon: ClipboardList },
   { id: "results", label: "Performance", testid: "nav-tab-results", icon: TrendingUp },
 ];
-const INJURIES = { id: "injuries", label: "Injuries", testid: "nav-tab-injuries", icon: Users };
 const ACCOUNT = { id: "account", label: "Account", testid: "nav-tab-account", icon: UserRound };
 
 const Logo = () => (
@@ -37,7 +36,6 @@ export const Sidebar = ({ tab, setTab, kalshiOk }) => (
         {TABS.map((t) => <NavItem key={t.id} t={t} active={tab === t.id} onClick={() => setTab(t.id)} />)}
       </nav>
       <div className="mt-auto mb-3 space-y-0.5">
-        <NavItem t={INJURIES} active={tab === "injuries"} onClick={() => setTab("injuries")} />
         <NavItem t={ACCOUNT} active={tab === "account"} onClick={() => setTab("account")} />
       </div>
       <div className="space-y-3 px-1 min-[1440px]:px-3">
@@ -55,7 +53,7 @@ export const Sidebar = ({ tab, setTab, kalshiOk }) => (
     <header className="lg:hidden sticky top-0 z-30 border-b border-slate-800/80 bg-[#0E0E0E]/95 backdrop-blur-xl px-4 py-3 space-y-3">
       <Logo />
       <nav className="flex gap-1 overflow-x-auto">
-        {[...TABS, INJURIES, ACCOUNT].map((t) => <NavItem key={t.id} t={t} compact active={tab === t.id} onClick={() => setTab(t.id)} />)}
+        {[...TABS, ACCOUNT].map((t) => <NavItem key={t.id} t={t} compact active={tab === t.id} onClick={() => setTab(t.id)} />)}
       </nav>
     </header>
   </>

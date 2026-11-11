@@ -9,7 +9,6 @@ import BetTracker from "./pages/BetTracker";
 import SharedBets from "./pages/SharedBets";
 import Results from "./pages/Results";
 import Outliers from "./pages/Outliers";
-import Injuries from "./pages/Injuries";
 import Login from "./pages/Login";
 import Account from "./pages/Account";
 import { AppCtx } from "./lib/appContext";
@@ -26,8 +25,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "scanner", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "outliers", "/injuries": "injuries", "/account": "account" };
-const TAB_PATH = { scanner: "/kalshi", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", injuries: "/injuries", account: "/account" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "scanner", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "outliers", "/injuries": "scanner", "/account": "account" };
+const TAB_PATH = { scanner: "/kalshi", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -117,8 +116,6 @@ function App({ user, setUser }) {
             <Outliers />
           ) : tab === "account" ? (
             <Account />
-          ) : tab === "injuries" ? (
-            <Injuries settings={settings} />
           ) : (
             <DDScanner settings={settings} />
           )}
