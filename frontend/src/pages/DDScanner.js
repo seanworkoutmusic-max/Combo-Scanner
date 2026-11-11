@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { RefreshCw, ExternalLink, Plus, Check, Layers } from "lucide-react";
 import { BetButton } from "../components/props/BetButton";
 import { useKalshiBet } from "../lib/useKalshiBet";
+import { useApp } from "../lib/appContext";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -237,16 +238,19 @@ export default function DDScanner({ settings }) {
     }
   };
 
+  const { user, goTo } = useApp();
   const [tracked, setTracked] = useState(new Set());
   const [trackedPlayers, setTrackedPlayers] = useState({});
   const addPlayer = (code, name, combo) => setTrackedPlayers((m) => ({ ...m, [`${code}|${name}`]: [...(m[`${code}|${name}`] || []), combo] }));
   useEffect(() => {
+    if (!user) return;
     getBets().then((bs) => {
       setTracked(new Set(bs.map((b) => betKey(b.game_code, b.legs))));
       bs.forEach((b) => addPlayer(b.game_code, b.player, b.combo));
     }).catch(() => {});
-  }, []);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
   const onTrack = async (r, fill = {}) => {
+    if (!user) { toast("Sign in to track bets", { action: { label: "Sign in", onClick: () => goTo("account") } }); return false; }
     const c = r.combos[0];
     const k = betKey(r.game.code, c.legs);
     setTracked((s) => new Set(s).add(k));

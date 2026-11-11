@@ -18,7 +18,7 @@ const COPY = {
   reset: ["Choose a new password", "Pick a new password for your account."],
 };
 
-export default function Login({ onSignedIn }) {
+export default function Login({ onSignedIn, embedded }) {
   const token = new URLSearchParams(window.location.search).get("token");
   const [mode, setMode] = useState(window.location.pathname === "/reset-password" && token ? "reset" : "signin");
   const [f, setF] = useState({ name: "", email: "", password: "" });
@@ -54,7 +54,7 @@ export default function Login({ onSignedIn }) {
 
   const [title, sub] = COPY[mode];
   return (
-    <div data-testid="login-page" className="min-h-screen bg-[#121212] flex items-center px-6 py-10">
+    <div data-testid="login-page" className={embedded ? "py-6" : "min-h-screen bg-[#121212] flex items-center px-6 py-10"}>
       <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-800 bg-[#181818] p-8 sm:p-10 scan-fade-in">
         <img src="/logo.png" alt="Kalshi Combo Scanner logo" className="h-10 w-10 rounded" />
         <h1 data-testid="auth-title" className="mt-6 font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">{title}</h1>

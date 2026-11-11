@@ -29,6 +29,14 @@ const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "scanner", 
 const TAB_PATH = { scanner: "/kalshi", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
+const SignInPrompt = ({ onSignIn }) => (
+  <div data-testid="signin-prompt" className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-[#181818] p-8 text-center scan-fade-in">
+    <h2 className="font-display text-2xl font-bold tracking-tight text-white">Sign in to see your bets</h2>
+    <p className="mt-2 text-sm text-slate-400">Your Bets, Performance and the in-game tracker are saved to your account.</p>
+    <button data-testid="signin-prompt-btn" onClick={onSignIn} className="mt-6 h-11 px-6 rounded-xl bg-white text-sm font-semibold text-black hover:bg-slate-200 transition-colors">Sign in or create account</button>
+  </div>
+);
+
 const Splash = () => (
   <div data-testid="auth-loading" className="min-h-screen bg-[#121212] grid place-items-center"><Loader2 className="h-7 w-7 animate-spin text-white" /></div>
 );
@@ -63,7 +71,7 @@ export default function AuthGate() {
     getMe().catch(() => refreshSession()).then(setUser).catch(() => setUser(null));
   }, []);
   if (user === undefined) return <Splash />;
-  if (!user) return <Login onSignedIn={setUser} />;
+  if (!user && window.location.pathname === "/reset-password") return <Login onSignedIn={setUser} />;
   return <App user={user} setUser={setUser} />;
 }
 
@@ -101,10 +109,12 @@ function App({ user, setUser }) {
   return (
     <AppCtx.Provider value={{ user, setUser, betAmount, setBetAmount, goTo: setTab }}>
     <div className="App min-h-screen bg-[#121212]">
-      <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} />
+      <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} signedIn={!!user} />
       <main className="lg:pl-16 min-[1440px]:pl-56 min-h-screen">
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
-          {tab === "live" ? (
+          {!user && ["live", "bets", "sean", "results"].includes(tab) ? (
+            <SignInPrompt onSignIn={() => setTab("account")} />
+          ) : tab === "live" ? (
             <LiveTracker />
           ) : tab === "bets" ? (
             <BetTracker />
@@ -115,7 +125,7 @@ function App({ user, setUser }) {
           ) : tab === "outliers" ? (
             <Outliers />
           ) : tab === "account" ? (
-            <Account />
+            user ? <Account /> : <Login embedded onSignedIn={(u) => { setUser(u); setTab("scanner"); }} />
           ) : (
             <DDScanner settings={settings} />
           )}

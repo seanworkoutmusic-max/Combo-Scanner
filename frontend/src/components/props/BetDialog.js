@@ -153,7 +153,10 @@ export const BetDialog = ({ play, onClose, onPlace, busy, receipt }) => {
         </div>
 
         <div className="pt-1 border-t border-slate-800" />
-        {linked ? (
+        {!user ? (
+          <button data-testid="bet-dialog-signin" onClick={() => { onClose(); goTo("account"); }}
+            className="w-full h-11 rounded-xl bg-white font-semibold text-slate-950 hover:bg-slate-200 transition-colors">Sign in to place bet</button>
+        ) : linked ? (
           <button data-testid="bet-dialog-place" onClick={place} disabled={busy || !(dollars > 0)}
             className="flex w-full items-center justify-center gap-2 h-11 rounded-xl bg-[#00D992] font-semibold text-black hover:bg-[#00C483] hover:-translate-y-0.5 transition-[background-color,transform] disabled:opacity-60 disabled:hover:translate-y-0">
             {busy ? <><Loader2 className="h-5 w-5 animate-spin" /> Placing on Kalshi…</> : `Bet ${money(dollars)} to win ${money(Math.max(payout - dollars, 0))}`}

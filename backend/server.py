@@ -34,7 +34,7 @@ db = client[os.environ['DB_NAME']]
 
 app = FastAPI()
 auth.init(db)
-api_router = APIRouter(prefix="/api", dependencies=[Depends(auth.current_user)])  # whole site requires sign-in
+api_router = APIRouter(prefix="/api")  # browsing is open; bets and Kalshi trading routes require sign-in
 logger = logging.getLogger(__name__)
 
 

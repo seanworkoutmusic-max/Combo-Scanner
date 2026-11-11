@@ -28,7 +28,7 @@ const NavItem = ({ t, active, onClick, compact }) => {
   );
 };
 
-export const Sidebar = ({ tab, setTab, kalshiOk }) => (
+export const Sidebar = ({ tab, setTab, kalshiOk, signedIn }) => (
   <>
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-16 min-[1440px]:w-56 flex-col border-r border-slate-800/80 bg-[#0E0E0E] px-3 py-5 z-30">
       <div className="px-2 mb-8"><Logo collapsible /></div>
@@ -36,7 +36,7 @@ export const Sidebar = ({ tab, setTab, kalshiOk }) => (
         {TABS.map((t) => <NavItem key={t.id} t={t} active={tab === t.id} onClick={() => setTab(t.id)} />)}
       </nav>
       <div className="mt-auto mb-3 space-y-0.5">
-        <NavItem t={ACCOUNT} active={tab === "account"} onClick={() => setTab("account")} />
+        <NavItem t={{ ...ACCOUNT, label: signedIn ? "Account" : "Sign in" }} active={tab === "account"} onClick={() => setTab("account")} />
       </div>
       <div className="space-y-3 px-1 min-[1440px]:px-3">
         <HowItWorks trigger={
@@ -53,7 +53,7 @@ export const Sidebar = ({ tab, setTab, kalshiOk }) => (
     <header className="lg:hidden sticky top-0 z-30 border-b border-slate-800/80 bg-[#0E0E0E]/95 backdrop-blur-xl px-4 py-3 space-y-3">
       <Logo />
       <nav className="flex gap-1 overflow-x-auto">
-        {[...TABS, ACCOUNT].map((t) => <NavItem key={t.id} t={t} compact active={tab === t.id} onClick={() => setTab(t.id)} />)}
+        {[...TABS, { ...ACCOUNT, label: signedIn ? "Account" : "Sign in" }].map((t) => <NavItem key={t.id} t={t} compact active={tab === t.id} onClick={() => setTab(t.id)} />)}
       </nav>
     </header>
   </>
