@@ -61,6 +61,7 @@ export default function AuthGate() {
 
 function App({ user, setUser }) {
   const [betAmount, setBetAmount] = useState(() => localStorage.getItem("betAmount") || "");
+  const [slippage, setSlippage] = useState(() => localStorage.getItem("slippage") || "0");
   const [tab, setTabState] = useState(() => pathTab() || "scanner");
   const setTab = (t) => {
     if (window.location.pathname !== TAB_PATH[t]) window.history.pushState({}, "", TAB_PATH[t]);
@@ -91,7 +92,7 @@ function App({ user, setUser }) {
   const update = (patch) => setSettings((p) => ({ ...p, ...patch }));
 
   return (
-    <AppCtx.Provider value={{ user, setUser, betAmount, setBetAmount, goTo: setTab }}>
+    <AppCtx.Provider value={{ user, setUser, betAmount, setBetAmount, slippage, setSlippage, goTo: setTab }}>
     <div className="App min-h-screen bg-[#121212]">
       <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} signedIn={!!user} />
       <main className="lg:pl-16 min-[1440px]:pl-56 min-h-screen">
