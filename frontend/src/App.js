@@ -60,7 +60,7 @@ export default function AuthGate() {
 }
 
 function App({ user, setUser }) {
-  const [betAmount, setBetAmount] = useState("");
+  const [betAmount, setBetAmount] = useState(() => localStorage.getItem("betAmount") || "");
   const [tab, setTabState] = useState(() => pathTab() || "scanner");
   const setTab = (t) => {
     if (window.location.pathname !== TAB_PATH[t]) window.history.pushState({}, "", TAB_PATH[t]);

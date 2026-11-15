@@ -32,14 +32,14 @@ def _decimal(a):
     return 1 + a / 100 if a > 0 else 1 + 100 / -a
 
 
-async def _book(client, book, ttl=120):
+async def _book(client, book, live=False):
     """{(away, home, player, market, line): (american, player_name, event)} of Over prices for one book."""
-    hit = _cache.get(book)
-    if hit and time.time() - hit["t"] < ttl:
+    hit = _cache.get((book, live))
+    if hit and time.time() - hit["t"] < (30 if live else 120):
         return hit["lines"]
     await oddsblaze._all_limit.wait()
     r = await client.get(oddsblaze.ODDS, params={"key": os.environ["ODDSBLAZE_API_KEY"], "sportsbook": book, "league": "nba",
-                                                "market": ",".join(MARKETS), "live": "false"})
+                                                "market": ",".join(MARKETS), "live": "true" if live else "false"})
     lines = {}
     if r.status_code == 200:
         for e in r.json().get("events", []):
@@ -52,16 +52,16 @@ async def _book(client, book, ttl=120):
                     lines[(away, home, norm_name(sel["name"]), o["market"], sel.get("line"))] = (a, sel["name"], ev)
     else:
         logger.info("OddsBlaze %s outliers unavailable: %s", book, r.status_code)
-    _cache[book] = {"t": time.time(), "lines": lines}
+    _cache[(book, live)] = {"t": time.time(), "lines": lines}
     return lines
 
 
-async def scan():
+async def scan(live=False):
     if not oddsblaze.configured():
         return {"rows": [], "games": [], "updated_at": None}
     client = oddsblaze._http()
     books = [TARGET, *OTHERS]
-    res = await asyncio.gather(*(_book(client, b) for b in books), return_exceptions=True)
+    res = await asyncio.gather(*(_book(client, b, live) for b in books), return_exceptions=True)
     data = {b: (r if isinstance(r, dict) else {}) for b, r in zip(books, res)}
     now, rows, games = time.time(), [], {}
     for k, (price, name, ev) in data[TARGET].items():
@@ -74,7 +74,7 @@ async def scan():
         edge = _decimal(price) / _decimal(best) - 1
         if edge <= 0:
             continue
-        opened = _first_seen.setdefault((k, price), {"t": now, "next_best": best, "next_book": best_book})
+        opened = _first_seen.setdefault((live, k, price), {"t": now, "next_best": best, "next_book": best_book})
         rows.append({"player": name, "market": MARKETS[k[3]], "line": k[4], "game": ev, "price": price, "next_best": best,
                      "next_book": best_book, "books": len(others), "pays_more": round(edge, 4), "open_for": int(now - opened["t"]),
                      "prices": [{"book": label, "price": p} for p, label in sorted(others, key=lambda x: -_decimal(x[0]))],

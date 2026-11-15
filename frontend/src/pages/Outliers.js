@@ -62,12 +62,18 @@ export default function Outliers() {
   const [market, setMarket] = useState("all");
   const [minBooks, setMinBooks] = useState("2");
   const [open, setOpen] = useState(null);
+  const [live, setLive] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try { setData(await getOutliers()); } catch (e) { toast.error(errMsg(e)); } finally { setLoading(false); }
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const load = useCallback(async (quiet) => {
+    if (!quiet) setLoading(true);
+    try { setData(await getOutliers(live)); } catch (e) { if (!quiet) toast.error(errMsg(e)); } finally { setLoading(false); }
+  }, [live]);
+  useEffect(() => { setData(null); setGame("all"); load(); }, [load]);
+  useEffect(() => {  // live odds move fast: refresh every 30s while on Live
+    if (!live) return undefined;
+    const t = setInterval(() => load(true), 30000);
+    return () => clearInterval(t);
+  }, [live, load]);
 
   const rows = useMemo(() => (data?.rows || []).filter((r) => (game === "all" || gameKey(r.game) === game)
     && (market === "all" || r.market === market) && r.books >= +minBooks), [data, game, market, minBooks]);
@@ -78,12 +84,22 @@ export default function Outliers() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Search className="h-8 w-8 text-white" /> Market Outliers</h1>
-          <p className="text-sm text-slate-400 mt-1">NBA player-prop overs where Fanatics pays more than DraftKings, FanDuel, BetMGM and Hard Rock.</p>
+          <p className="text-sm text-slate-400 mt-1">{live ? "In-game" : "Pregame"} NBA player-prop overs where Fanatics pays more than DraftKings, FanDuel, BetMGM and Hard Rock.{live ? " Updates every 30s." : ""}</p>
         </div>
-        <button data-testid="outliers-refresh-btn" onClick={load} disabled={loading}
+        <div className="flex items-center gap-2">
+        <div data-testid="outliers-mode" className="flex h-9 rounded-lg border border-slate-700 p-0.5">
+          {[[false, "Pregame"], [true, "Live"]].map(([v, l]) => (
+            <button key={l} data-testid={`outliers-mode-${l.toLowerCase()}`} onClick={() => setLive(v)}
+              className={`flex items-center gap-1.5 px-3 rounded-md text-sm font-semibold transition-colors ${live === v ? "bg-white text-black" : "text-slate-400 hover:text-white"}`}>
+              {v && <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-red-500 animate-pulse" : "bg-red-500/60"}`} />}{l}
+            </button>
+          ))}
+        </div>
+        <button data-testid="outliers-refresh-btn" onClick={() => load()} disabled={loading}
           className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg border bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
+        </div>
       </div>
 
       <GameStrip games={games} sel={game} onPick={setGame} />

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { RefreshCw, ExternalLink, Plus, Check, Layers } from "lucide-react";
 import { BetButton } from "../components/props/BetButton";
 import { useKalshiBet } from "../lib/useKalshiBet";
+import { BetAmount } from "../components/props/BetAmount";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -271,7 +272,7 @@ export default function DDScanner({ settings }) {
   const betProps = (r) => {
     const id = betKey(r.game.code, r.combos[0].legs);
     const c = r.combos[0];
-    return { done: !!kb.placed[id], onBet: () => kb.open({ id, tickers: c.legs.map((l) => l.ticker), price: r.price, ev: r.ev,
+    return { busy: !!kb.placing[id], done: !!kb.placed[id], onBet: () => kb.place({ id, tickers: c.legs.map((l) => l.ticker), price: r.price, ev: r.ev,
       player: r.name, headshot: r.headshot, game: `${r.game.code.slice(-6, -3)} @ ${r.game.code.slice(-3)}`, ladder: c.live?.ladder, fetchedAt: c.live?.fetched_at,
       fair: r.fair, legsDetail: c.legs.map((l) => ({ market: l.market, threshold: l.threshold })),
       books: SGP_BOOKS.filter(([b]) => r.sgp?.[b] != null).map(([b, l]) => [l, r.sgp[b]]).sort((a, b) => b[1] - a[1]), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), track: (fill) => onTrack(r, fill) }) };
@@ -306,7 +307,6 @@ export default function DDScanner({ settings }) {
 
   return (
     <div className="space-y-6">
-      {kb.dialog}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="scanner-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Layers className="h-8 w-8 text-white" strokeWidth={2.5} /> Kalshi SGP Scanner</h1>
@@ -315,6 +315,7 @@ export default function DDScanner({ settings }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <BetAmount />
           {data?.players?.length > 0 && (
             <button data-testid="scanner-fill-btn" onClick={fill} disabled={loading || filling}
               title="Pull more sportsbook prices for the plays already on the board"

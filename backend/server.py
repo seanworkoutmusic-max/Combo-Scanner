@@ -295,9 +295,9 @@ async def injuries_lines(req: LineupReq):
 
 
 @api_router.get("/outliers")
-async def outliers_board():
+async def outliers_board(live: bool = False):
     """Fanatics NBA player-prop overs priced above every other book's same line."""
-    return await outliers.scan()
+    return await outliers.scan(live)
 
 
 @api_router.get("/scanner/games")

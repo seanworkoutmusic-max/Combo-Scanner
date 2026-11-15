@@ -75,7 +75,6 @@ export const LineupPanel = ({ r, g, settings }) => {
 
   return (
     <div className="pl-0 sm:pl-12 space-y-4">
-      {kb.dialog}
       <div>
         <div className="mb-2 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{r.team} projected starting lineup</span>
@@ -116,8 +115,8 @@ export const LineupPanel = ({ r, g, settings }) => {
                 <th className="py-2.5 px-4 text-right">EV</th><th />
               </tr></thead>
               <tbody>{combos.map((c, i) => <ComboRow key={c.name} c={c} i={i} p={lineup.find((x) => x.key === c.player)} bet={{
-                done: !!kb.placed[betKey(data.game, c.legs)],
-                onBet: () => { const p = lineup.find((x) => x.key === c.player); kb.open({ id: betKey(data.game, c.legs), tickers: c.legs.map((l) => l.ticker), price: c.price, ev: c.ev,
+                busy: !!kb.placing[betKey(data.game, c.legs)], done: !!kb.placed[betKey(data.game, c.legs)],
+                onBet: () => { const p = lineup.find((x) => x.key === c.player); kb.place({ id: betKey(data.game, c.legs), tickers: c.legs.map((l) => l.ticker), price: c.price, ev: c.ev,
                   player: p?.name || c.name, headshot: p?.headshot, game: `${g.away} @ ${g.home}`, ladder: c.ladder,
                   legsDetail: c.legs.map((l) => ({ market: l.market, threshold: l.threshold })), fair: c.fair, url: kalshiComboUrl(c.combo_ticker, c.ticker),
                   track: (fill) => addBet({ player: p?.name || c.name, team: r.team, headshot: p?.headshot, game_code: data.game, game_label: `${g.away} @ ${g.home}`,
