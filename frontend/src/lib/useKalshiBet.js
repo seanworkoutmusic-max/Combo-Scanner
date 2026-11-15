@@ -23,6 +23,7 @@ export const useKalshiBet = () => {
   const [placing, setPlacing] = useState({});
   const [placed, setPlaced] = useState({});
   const [overrides, setOverrides] = useState({});
+  const [placedPlayers, setPlacedPlayers] = useState(new Set());
 
   const place = async (play) => {
     if (!user || !user.kalshi_linked) {
@@ -52,10 +53,11 @@ export const useKalshiBet = () => {
       } else {
         setPlaced((m) => ({ ...m, [play.id]: true }));
         const cost = r.cost ?? dollars, contracts = r.contracts || cost / r.price;
+        if (play.playerKey) setPlacedPlayers((s) => new Set(s).add(play.playerKey));
+        if (play.track) play.track({ ...r, cost, contracts });  // every one-tap bet is logged in Your Bets
         toast.success(`${r.status === "executed" ? "Filled" : "Accepted"} · ${play.player} at ${odds(r.price)}${r.price > shown + 0.0005 ? ` (was ${odds(shown)})` : ""}`, {
           description: `${contracts.toFixed(2)} contracts · cost ${usd(cost)} · pays ${usd(contracts)}`,
           duration: 10000,
-          action: play.track ? { label: "Track", onClick: () => play.track({ ...r, cost, contracts }) } : undefined,
         });
       }
     } catch (e) {
@@ -64,5 +66,5 @@ export const useKalshiBet = () => {
       setPlacing((m) => ({ ...m, [play.id]: false }));
     }
   };
-  return { place, placing, placed, overrides };
+  return { place, placing, placed, overrides, placedPlayers };
 };

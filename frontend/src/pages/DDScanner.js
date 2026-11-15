@@ -275,7 +275,7 @@ export default function DDScanner({ settings }) {
     return { busy: !!kb.placing[id], done: !!kb.placed[id], onBet: () => kb.place({ id, tickers: c.legs.map((l) => l.ticker), price: r.price, ev: r.ev,
       player: r.name, headshot: r.headshot, game: `${r.game.code.slice(-6, -3)} @ ${r.game.code.slice(-3)}`, ladder: c.live?.ladder, fetchedAt: c.live?.fetched_at,
       fair: r.fair, legsDetail: c.legs.map((l) => ({ market: l.market, threshold: l.threshold })),
-      books: SGP_BOOKS.filter(([b]) => r.sgp?.[b] != null).map(([b, l]) => [l, r.sgp[b]]).sort((a, b) => b[1] - a[1]), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), track: (fill) => onTrack(r, fill) }) };
+      books: SGP_BOOKS.filter(([b]) => r.sgp?.[b] != null).map(([b, l]) => [l, r.sgp[b]]).sort((a, b) => b[1] - a[1]), url: kalshiComboUrl(c.live?.market_ticker, c.legs[0].ticker), playerKey: `${r.game.code}|${r.name}`, track: (fill) => onTrack(r, fill) }) };
   };
 
   const rows = useMemo(() => (data?.players || []).map((p) => {
@@ -294,6 +294,7 @@ export default function DDScanner({ settings }) {
   const showLoader = loading && !rows.length;
   const shown = rows.filter((r) => {
     if (tracked.has(betKey(r.game.code, r.combos[0].legs))) return false;  // tracked plays leave the board
+    if (kb.placedPlayers.has(`${r.game.code}|${r.name}`)) return false;  // so does every combo for a player you just bet
     const a = probToAmerican(settings.fees ? Math.min(r.price + 0.07 * r.price * (1 - r.price), 0.999) : r.price);
     return a != null && (lo == null || a >= lo) && (hi == null || a <= hi);
   });
