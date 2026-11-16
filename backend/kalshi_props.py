@@ -11,12 +11,13 @@ PROP_SERIES = {
     "KXNBARA": "RA (Rebounds + Assists)", "KXNBAPRA": "PRA (Points + Rebounds + Assists)", "KXNBA3D": "Triple Double",
     "KXNBAPR": "PR (Points + Rebounds)", "KXNBAPA": "PA (Points + Assists)",
     "KXNBASTL": "Steals", "KXNBABLK": "Blocks", "KXNBASTOCK": "SB (Steals + Blocks)", "KXNBASTOCKS": "SB (Steals + Blocks)",
-    "KXNBAFTM": "Free Throws Made",
+    "KXNBAFTM": "Free Throws Made", "KXNBA2D": "Double Double",
 }
 ORDER = list(dict.fromkeys(PROP_SERIES.values()))
 PREFIXES = tuple(f"{s}-" for s in PROP_SERIES)
 
 _cache = {"t": 0, "data": None}
+_raw = {}  # last good markets per series, reused when a series fetch fails
 _combos = {"t": 0, "index": {}, "scanned": 0}
 
 
@@ -29,13 +30,20 @@ def _price(m):
 async def load_props(ttl=20):
     if _cache["data"] and time.time() - _cache["t"] < ttl:
         return _cache["data"]
+    sem = asyncio.Semaphore(4)  # 15 series at once trips Kalshi's rate limit and silently drops whole markets
+
+    async def one(client, s):
+        async with sem:
+            return await _fetch_series(client, s)
     async with httpx.AsyncClient(timeout=25) as client:
-        results = await asyncio.gather(*[_fetch_series(client, s) for s in PROP_SERIES], return_exceptions=True)
+        results = await asyncio.gather(*[one(client, s) for s in PROP_SERIES], return_exceptions=True)
     games = {}
     for series, markets in zip(PROP_SERIES, results):
         if isinstance(markets, Exception):
-            logger.warning("Kalshi series %s failed: %s", series, markets)
-            continue
+            logger.warning("Kalshi series %s failed, using last good copy: %s", series, markets)
+            markets = _raw.get(series, [])
+        else:
+            _raw[series] = markets
         label = PROP_SERIES[series]
         for m in markets:
             parts = m["ticker"].split("-")

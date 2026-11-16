@@ -16,6 +16,7 @@ _events = {"t": 0, "data": []}
 _odds = {}
 quota = {"remaining": None, "used": None}
 _sem = asyncio.Semaphore(2)
+ET = ZoneInfo("America/New_York")
 
 
 def configured():
@@ -34,18 +35,19 @@ async def _get(client, path, params):
     return r.json()
 
 
-async def _event_id(client, away, home):
-    """Events list is free on The Odds API; cache it 10 minutes."""
+async def _event_id(client, away, home, day=None):
+    """Events list is free on The Odds API; cache it 10 minutes. `day` (ET date) separates back-to-back games between the same teams."""
     if time.time() - _events["t"] > 600:
         _events.update(t=time.time(), data=await _get(client, "/events", {}))
     a, h = TEAMS.get(away, away), TEAMS.get(home, home)
     for e in _events["data"]:
         if e["away_team"].endswith(a) and e["home_team"].endswith(h):
+            if day and datetime.fromisoformat(e["commence_time"].replace("Z", "+00:00")).astimezone(ET).date().isoformat() != day:
+                continue
             return e["id"]
     return None
 
 
-ET = ZoneInfo("America/New_York")
 ABBR = {v: k for k, v in TEAMS.items() if k != "BRK"}
 
 
@@ -69,17 +71,17 @@ async def schedule(days=2):
     return out
 
 
-async def triple_double_odds(away, home, ttl=300):
+async def triple_double_odds(away, home, day=None, ttl=300):
     """{norm_name: {"name": str, "odds": {"fd": american, "dk": american}}} for one game's 'To record a triple-double: Yes' (1 credit per fresh fetch)."""
     if not configured():
         return {}, None
-    key = (away, home)
+    key = (day, away, home)
     hit = _odds.get(key)
     if hit and time.time() - hit["t"] < ttl:
         return hit["players"], hit["updated"]
     try:
         async with _sem, httpx.AsyncClient(timeout=20) as client:
-            eid = await _event_id(client, away, home)
+            eid = await _event_id(client, away, home, day)
             if not eid:
                 return {}, None
             d = await _get(client, f"/events/{eid}/odds", {"regions": "us", "bookmakers": ",".join(BOOKS),

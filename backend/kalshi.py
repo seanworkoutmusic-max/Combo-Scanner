@@ -19,10 +19,22 @@ TEAMS = {
 _cache = {"t": 0, "data": None}
 
 
+# Names that Kalshi, the sportsbooks and ESPN spell differently -> one shared key.
+NAME_ALIASES = {
+    "nicolas claxton": "nic claxton", "herbert jones": "herb jones", "cameron johnson": "cam johnson",
+    "cameron thomas": "cam thomas", "alexandre sarr": "alex sarr", "bub carrington": "carlton carrington",
+    "kenyon martin": "kj martin", "moe wagner": "moritz wagner", "bones hyland": "nahshon hyland",
+    "nicolas batum": "nic batum", "jakob poltl": "jakob poeltl", "dennis schroeder": "dennis schroder",
+    "gregory jackson": "gg jackson", "cameron payne": "cam payne",
+    "cameron reddish": "cam reddish", "sviatoslav mykhailiuk": "svi mykhailiuk", "vincent williams": "vince williams",
+}
+
+
 def norm_name(n):
     n = unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower()
     n = re.sub(r"[^a-z ]", "", n)
-    return " ".join(w for w in n.split() if w not in ("jr", "sr", "ii", "iii", "iv"))
+    n = " ".join(w for w in n.split() if w not in ("jr", "sr", "ii", "iii", "iv"))
+    return NAME_ALIASES.get(n, n)
 
 
 def parse_game_code(code):

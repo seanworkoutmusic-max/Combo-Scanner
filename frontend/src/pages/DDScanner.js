@@ -31,11 +31,13 @@ const marketAvg = (books) => {
   return ps.length ? probToAmerican(ps.reduce((a, x) => a + x, 0) / ps.length) : null;
 };
 
-const EvCell = ({ ev, testid }) => (
+const EvCell = ({ ev, testid }) => (ev == null ? (
+  <div data-testid={testid} title="Sportsbook prices are still queued. Hit Load more book odds to fill them in." className="font-mono text-xs text-slate-500">Pricing…</div>
+) : (
   <div data-testid={testid} className={`font-mono text-sm font-bold ${ev > 0 ? "text-emerald-400" : "text-red-400"}`}>
     {`${ev > 0 ? "+" : ""}${(ev * 100).toFixed(1)}%`}
   </div>
-);
+));
 
 const Odds = ({ v, testid }) => (
   <td data-testid={testid} className={`py-3 px-4 text-right font-mono text-sm ${v != null ? "text-white font-semibold" : "text-slate-600"}`}>{fmt(v) || "—"}</td>
@@ -179,7 +181,10 @@ export default function DDScanner({ settings }) {
       if (id !== reqId.current) return;
       const added = r.sgp.reduce((n, s, i) => n + Object.keys(s).filter((b) => players[i].sgp?.[b] == null).length, 0);
       setData((d) => ({ ...d, books: { ...d.books, sgp_pending: r.pending },
-        players: d.players.map((p, i) => ({ ...p, sgp: { ...(p.sgp || {}), ...(r.sgp[i] || {}) } })) }));
+        players: d.players.map((p, i) => {
+          const sgp = { ...(p.sgp || {}), ...(r.sgp[i] || {}) };
+          return { ...p, sgp, pending: p.pending && !Object.keys(sgp).length };
+        }) }));
       toast.success(added ? `Added ${added} more book price${added === 1 ? "" : "s"}` : "No new book prices yet, try again in a minute");
     } catch (e) {
       toast.error(errMsg(e));
@@ -224,7 +229,8 @@ export default function DDScanner({ settings }) {
     const src = hasSgp ? p.sgp : td10 ? p.books : null;
     const fair = src ? fairFrom(src, settings.singleHold) : null;
     return { ...p, price, avg: src ? marketAvg(src) : null, ev: evPct(fair, price, settings.fees) };
-  }).filter((r) => r.ev != null).sort((a, b) => b.ev - a.ev)
+  }).filter((r) => r.ev != null || (r.pending && !Object.keys(r.sgp || {}).length))
+    .sort((a, b) => (a.ev == null) - (b.ev == null) || (b.ev ?? 0) - (a.ev ?? 0))
     .filter((r, i, arr) => !all || arr.findIndex((x) => x.key === r.key && x.game.code === r.game.code) === i),
   [data, settings.singleHold, settings.fees, all]);
   const lo = parseOdds(minOdds), hi = parseOdds(maxOdds);

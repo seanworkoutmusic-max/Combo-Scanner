@@ -270,7 +270,7 @@ async def injuries_lines(req: LineupReq):
         if None not in legs:
             combos.append({"kind": "RA6", "player": p["key"], "legs": [{**l, "player": p["name"], "key": p["key"]} for l in legs]})
     tasks = [asyncio.create_task(_quote(c)) for c in combos]
-    sgps = await oddsblaze.sgp_prices([(req.away, req.home, [(l["key"], l["market"], l["threshold"]) for l in c["legs"]]) for c in combos],
+    sgps = await oddsblaze.sgp_prices([(req.away, req.home, [(l["key"], l["market"], l["threshold"]) for l in c["legs"]], g["date"]) for c in combos],
                                       timeout=25)
     if tasks:
         _, late = await asyncio.wait(tasks, timeout=max(5, 50 - (time.monotonic() - t0)))
@@ -322,6 +322,24 @@ async def live_tracker(date: Optional[str] = Query(None, pattern=r"^\d{8}$"), in
     return {**d, "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
+def _interleave(todo):
+    """Round-robin rows across games (game 1 player 1, game 2 player 1, ...) so time and rate limits are shared by the whole slate."""
+    by_game = {}
+    for row in todo:
+        by_game.setdefault(row[0]["code"], []).append(row)
+    out, lists = [], list(by_game.values())
+    for k in range(max((len(x) for x in lists), default=0)):
+        out += [x[k] for x in lists if k < len(x)]
+    return out
+
+
+def _combo_market(c):
+    """Fallback Kalshi price: the resting ask on an already-listed combo market with exactly these legs."""
+    m = kalshi_props.find_combo([l["ticker"] for l in c["legs"]])
+    ask = (m or {}).get("yes_ask")
+    return {"yes_price": ask, "source": "combo_market", "quotes": 0} if ask and 0 < ask < 1 else None
+
+
 @api_router.get("/scanner/board")
 async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Optional[int] = Query(None, ge=3, le=15), live: bool = False,
                         game: Optional[str] = Query(None, pattern=r"^[0-9A-Z]{10,14}$")):
@@ -340,7 +358,7 @@ async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Op
         boxes = {c: b for c, b in zip(games, res) if isinstance(b, dict) and b["state"] == "in"}
         games = {c: g for c, g in games.items() if c in boxes}
     photos = await espn.headshots()
-    books = await asyncio.gather(*[odds_api.triple_double_odds(c[-6:-3], c[-3:]) for c in games]) if td_pts == 10 and reb_ast == 10 and not live else [({}, None)] * len(games)
+    books = await asyncio.gather(*[odds_api.triple_double_odds(c[-6:-3], c[-3:], g["date"]) for c, g in games.items()]) if td_pts == 10 and reb_ast == 10 and not live else [({}, None)] * len(games)
     todo = []
     for g, (bk, _) in zip(games.values(), books):
         for p in g["players"].values():
@@ -358,24 +376,25 @@ async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Op
                     continue
                 c["now"] = {"clock": boxes[g["code"]]["clock"], **{k: stats[k] for k in ("Points", "Rebounds", "Assists")}}
             todo.append((g, p, c, odds))
-    quotes = {id(c): asyncio.create_task(_quote(c)) for _, _, c, _ in todo}  # Kalshi quotes run alongside SGP pricing
-    sgps = await oddsblaze.sgp_prices([(g["code"][-6:-3], g["code"][-3:], [(p["key"], l["market"], l["threshold"]) for l in c["legs"]])
-                                       for g, p, c, _ in todo], timeout=max(8, min(25, 40 - (time.monotonic() - t0))), live=live)
-    todo = [(g, p, c, odds, s) for (g, p, c, odds), s in zip(todo, sgps)
-            if s or (odds and td_pts == 10 and reb_ast == 10 and c["legs"][0]["threshold"] == 10)]
-    keep = {id(c) for _, _, c, _, _ in todo}
-    for k, t in quotes.items():
-        if k not in keep:
-            t.cancel()
-    tasks = [quotes[id(c)] for _, _, c, _, _ in todo]
-    if tasks:  # stay under the 60s proxy limit; combos still quoting fall back to their last Kalshi quote
-        _, late = await asyncio.wait(tasks, timeout=max(8, 50 - (time.monotonic() - t0)))
+    todo = _interleave(todo)
+    reqs = [(g["code"][-6:-3], g["code"][-3:], [(p["key"], l["market"], l["threshold"]) for l in c["legs"]], g["date"]) for g, p, c, _ in todo]
+    # Only ask Kalshi market makers about combos a sportsbook can price; quoting everything first starved the later games.
+    can = await oddsblaze.priceable(reqs, live=live)
+    td_exact = lambda c, odds: bool(odds) and td_pts == 10 and reb_ast == 10 and c["legs"][0]["threshold"] == 10
+    keep = [k for k, (g, p, c, odds) in enumerate(todo) if can[k] or td_exact(c, odds)]
+    todo, reqs = [todo[k] for k in keep], [reqs[k] for k in keep]
+    quotes = [asyncio.create_task(_quote(c)) for _, _, c, _ in todo]  # Kalshi quotes run alongside SGP pricing
+    sgps = await oddsblaze.sgp_prices(reqs, timeout=max(8, min(25, 40 - (time.monotonic() - t0))), live=live)
+    if quotes:  # stay under the 60s proxy limit; combos still quoting fall back to their last Kalshi quote
+        _, late = await asyncio.wait(quotes, timeout=max(8, 50 - (time.monotonic() - t0)))
         for t in late:
             t.cancel()
+    todo = [(g, p, c, odds, s) for (g, p, c, odds), s in zip(todo, sgps)]
     for _, _, c, _, _ in todo:
         if not (c.get("live") or {}).get("yes_price"):
-            c["live"] = _last_quote.get(frozenset(l["ticker"] for l in c["legs"])) or c.get("live")
-    players = [{**_player_payload(p, photos, [c]), "books": odds, "sgp": s, "game": {k: g[k] for k in ("code", "date", "label")}}
+            c["live"] = _last_quote.get(frozenset(l["ticker"] for l in c["legs"])) or _combo_market(c) or c.get("live")
+    players = [{**_player_payload(p, photos, [c]), "books": odds, "sgp": s, "pending": not s and not td_exact(c, odds),
+                "game": {k: g[k] for k in ("code", "date", "label")}}
                for g, p, c, odds, s in todo if (c.get("live") or {}).get("yes_price")]
     return {"players": players, "games": len(games),
             "books": {"enabled": odds_api.configured(), "credits_left": odds_api.quota["remaining"], "sgp": oddsblaze.configured(),
@@ -399,7 +418,7 @@ async def scanner_game(code: str, td_pts: int = Query(10, ge=10, le=40)):
             todo.append((p, [{"kind": "TD", "name": " & ".join(f"{l['threshold']}+ {l['market']}" for l in legs), "legs": legs}]))
     await asyncio.gather(*[_quote(c) for _, cs in todo for c in cs])
     players = [_player_payload(p, photos, cs) for p, cs in todo]
-    books, books_updated = await odds_api.triple_double_odds(code[-6:-3], code[-3:]) if td_pts == 10 else ({}, None)
+    books, books_updated = await odds_api.triple_double_odds(code[-6:-3], code[-3:], g["date"]) if td_pts == 10 else ({}, None)
     for pl in players:
         pl["books"] = (books.get(pl["key"]) or {}).get("odds") or {}
     players.sort(key=lambda x: -((x["combos"][0].get("live") or {}).get("yes_price") or 0))
@@ -466,7 +485,8 @@ class FillReq(BaseModel):
 @api_router.post("/scanner/sgp-fill")
 async def scanner_sgp_fill(req: FillReq):
     """Re-price only the combos already on the board (no new Kalshi scan)."""
-    sgps = await oddsblaze.sgp_prices([(i.code[-6:-3], i.code[-3:], [(i.player, l.market, l.threshold) for l in i.legs])
+    sgps = await oddsblaze.sgp_prices([(i.code[-6:-3], i.code[-3:], [(i.player, l.market, l.threshold) for l in i.legs],
+                                        (kalshi.parse_game_code(i.code) or {}).get("date"))
                                        for i in req.items[:200]], timeout=40, live=req.live)
     return {"sgp": sgps, "pending": oddsblaze.status.get("sgp_pending", 0)}
 
@@ -501,7 +521,7 @@ async def props_sgp(req: SlipReq):
     if len(legs) < 2 or None in legs or len({x[0] for x in legs}) > 1:
         return {"prices": {}, "configured": oddsblaze.configured()}
     code = legs[0][0]
-    prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fan"}))[0]
+    prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs], games[code]["date"])], books={"dk", "fan"}))[0]
     return {"prices": prices, "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
