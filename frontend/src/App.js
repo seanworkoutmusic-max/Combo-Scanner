@@ -4,12 +4,11 @@ import "@/App.css";
 import { Toaster } from "./components/ui/sonner";
 import { Sidebar } from "./components/Sidebar";
 import DDScanner from "./pages/DDScanner";
-import LiveTracker from "./pages/LiveTracker";
-import BetTracker from "./pages/BetTracker";
 import SharedBets from "./pages/SharedBets";
 import Results from "./pages/Results";
 import Login from "./pages/Login";
 import Props from "./pages/Props";
+import YourBets from "./pages/YourBets";
 import Account from "./pages/Account";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
@@ -99,10 +98,8 @@ function App({ user, setUser }) {
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
           {tab === "props" ? (
             <Props settings={settings} update={update} status={status} />
-          ) : tab === "live" ? (
-            <LiveTracker />
-          ) : tab === "bets" ? (
-            <BetTracker />
+          ) : tab === "live" || tab === "bets" ? (
+            <YourBets initial={tab === "live" ? "live" : "bets"} />
           ) : tab === "sean" ? (
             <SharedBets />
           ) : tab === "results" ? (
