@@ -1,7 +1,6 @@
 import { Switch } from "../ui/switch";
 import { METHODS } from "../../lib/ev";
 import { ParlaySlip } from "./ParlaySlip";
-import { StraightSlip } from "./StraightSlip";
 
 const Num = ({ label, value, onChange, testid }) => (
   <label className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
@@ -49,30 +48,17 @@ export const BetSlip = ({ legs, mode, setMode, combo, parlayOdds, setParlayOdds,
       </h2>
       {legs.length > 0 && <button data-testid="clear-slip-btn" onClick={clear} className="text-xs text-slate-500 hover:text-red-400">Clear</button>}
     </div>
-    <div className="grid grid-cols-2 rounded border border-slate-800 bg-slate-950/60 p-0.5">
-      {["straight", "parlay"].map((m) => (
-        <button key={m} data-testid={`slip-tab-${m}`} onClick={() => setMode(m)}
-          className={`py-2 text-sm font-semibold capitalize rounded-sm transition-colors ${mode === m ? "bg-slate-800 text-white" : "text-slate-500 hover:text-slate-200"}`}>
-          {m}
-        </button>
-      ))}
-    </div>
     {legs.length === 0 ? (
       <div data-testid="slip-empty" className="rounded-xl border border-dashed border-slate-800 py-12 text-center text-sm text-slate-500">
         Tap a line on the left to add it.
       </div>
     ) : (
       <>
-        {mode === "straight" && <Settings settings={settings} update={update} mode={mode} />}
-        {mode === "parlay" ? (
-          legs.length < 2 ? (
-            <div className="text-sm text-slate-500 text-center py-6">Add at least 2 legs for a parlay.</div>
-          ) : (
-            <ParlaySlip legs={legs} combo={combo} odds={parlayOdds} setOdds={setParlayOdds} settings={settings} format={format} remove={remove}
-              live={live} onLiveQuote={onLiveQuote} liveLoading={liveLoading} kalshiKey={kalshiKey} quoteSize={quoteSize} setQuoteSize={setQuoteSize} />
-          )
+        {legs.length < 2 ? (
+          <div className="text-sm text-slate-500 text-center py-6">Add at least 2 legs for a parlay.</div>
         ) : (
-          <StraightSlip legs={legs} bookOdds={straightOdds} setBookOdds={setStraightOdds} settings={settings} format={format} remove={remove} />
+          <ParlaySlip legs={legs} combo={combo} odds={parlayOdds} setOdds={setParlayOdds} settings={settings} format={format} remove={remove}
+            live={live} onLiveQuote={onLiveQuote} liveLoading={liveLoading} kalshiKey={kalshiKey} quoteSize={quoteSize} setQuoteSize={setQuoteSize} />
         )}
       </>
     )}

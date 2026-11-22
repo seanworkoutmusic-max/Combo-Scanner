@@ -63,7 +63,7 @@ export default function Props({ settings, update, status }) {
   const [data, setData] = useState(null);
   const [player, setPlayer] = useState(null);
   const [legs, setLegs] = useStored("slip-legs", []);
-  const [mode, setMode] = useStored("slip-mode", "parlay");
+  const mode = "parlay", setMode = () => {};
   const format = settings.fees ? "fee" : "raw";
   const [combo, setCombo] = useState(null);
   const [live, setLive] = useState(null);
@@ -111,7 +111,7 @@ export default function Props({ settings, update, status }) {
     if (legs.length >= 2) {
       const sent = tickers;
       postSgp(tickers.split(",")).then((r) => {
-        const map = { dk: "DraftKings", fan: "Fanatics" };
+        const map = { dk: "DraftKings", fd: "FanDuel", fan: "Fanatics", mgm: "BetMGM", hr: "Hard Rock" };
         if (sent === JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(","))
           setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
             .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));

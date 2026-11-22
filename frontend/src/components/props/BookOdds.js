@@ -11,7 +11,7 @@ const OddsInput = ({ value, onChange, testid, placeholder = "+000" }) => (
   />
 );
 
-const BOOK_LOGOS = { FanDuel: "/fd.png", DraftKings: "/dk.png", Fanatics: "/fanatics-sb.png", Kalshi: "/kalshi.png" };
+const BOOK_LOGOS = { FanDuel: "/fd.png", DraftKings: "/dk.png", Fanatics: "/fanatics-sb.png", BetMGM: "/betmgm.png", "Hard Rock": "/hardrock.png", Kalshi: "/kalshi.png" };
 
 const BookName = ({ b }) => (
   <span className="flex items-center gap-2 text-xs text-slate-300">
@@ -32,7 +32,7 @@ export const BookOdds = ({ mode, odds, setOdds, prefix, kalshi }) => mode !== "s
         <span data-testid={`${prefix}-sgp-Kalshi`} className="font-mono text-sm font-semibold text-white">{kalshi}</span>
       </div>
     )}
-    {["DraftKings", "Fanatics"].map((b) => (
+    {["DraftKings", "FanDuel", "Fanatics", "BetMGM", "Hard Rock"].map((b) => (
       <div key={b} className="flex items-center justify-between rounded border border-slate-800/70 bg-[#0E0E0E] px-2 py-2.5">
         <BookName b={b} />
         <span data-testid={`${prefix}-sgp-${b}`} className={`font-mono text-sm font-semibold ${odds[b]?.price ? "text-white" : "text-slate-600"}`}>
