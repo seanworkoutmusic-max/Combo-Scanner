@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RefreshCw, ExternalLink, Plus, Check, Telescope } from "lucide-react";
+import { RefreshCw, ExternalLink, Plus, Check, Search } from "lucide-react";
 import { BetButton } from "../components/props/BetButton";
 import { useKalshiBet } from "../lib/useKalshiBet";
 import { BetAmount } from "../components/props/BetAmount";
@@ -310,7 +310,7 @@ export default function DDScanner({ settings }) {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 data-testid="scanner-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Telescope className="h-8 w-8 text-white" strokeWidth={2.5} /> Kalshi SGP Scanner</h1>
+          <h1 data-testid="scanner-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Search className="h-8 w-8 text-white" strokeWidth={2.5} /> Kalshi SGP Scanner</h1>
           <p data-testid="scanner-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · ${shown.length === rows.length ? rows.length : `${shown.length} of ${rows.length}`} combos across ${data.games} games` : loading ? "Pricing combos with Kalshi market makers…" : ""}
           </p>
