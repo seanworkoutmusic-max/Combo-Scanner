@@ -10,6 +10,7 @@ import SharedBets from "./pages/SharedBets";
 import Results from "./pages/Results";
 import Outliers from "./pages/Outliers";
 import Login from "./pages/Login";
+import Props from "./pages/Props";
 import Account from "./pages/Account";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
@@ -25,8 +26,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "scanner", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "outliers", "/injuries": "scanner", "/account": "account" };
-const TAB_PATH = { scanner: "/kalshi", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "outliers", "/injuries": "scanner", "/account": "account" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -97,7 +98,9 @@ function App({ user, setUser }) {
       <Sidebar tab={tab} setTab={setTab} kalshiOk={!gamesErr && games.length > 0} signedIn={!!user} />
       <main className="lg:pl-16 min-[1440px]:pl-56 min-h-screen">
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
-          {tab === "live" ? (
+          {tab === "props" ? (
+            <Props settings={settings} update={update} status={status} />
+          ) : tab === "live" ? (
             <LiveTracker />
           ) : tab === "bets" ? (
             <BetTracker />
