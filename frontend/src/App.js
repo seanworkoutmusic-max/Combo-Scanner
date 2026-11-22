@@ -8,7 +8,6 @@ import LiveTracker from "./pages/LiveTracker";
 import BetTracker from "./pages/BetTracker";
 import SharedBets from "./pages/SharedBets";
 import Results from "./pages/Results";
-import Outliers from "./pages/Outliers";
 import Login from "./pages/Login";
 import Props from "./pages/Props";
 import Account from "./pages/Account";
@@ -26,8 +25,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "outliers", "/injuries": "scanner", "/account": "account" };
-const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", results: "/performance", outliers: "/outliers", account: "/account" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "scanner", "/injuries": "scanner", "/account": "account" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", results: "/performance", account: "/account" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -108,8 +107,6 @@ function App({ user, setUser }) {
             <SharedBets />
           ) : tab === "results" ? (
             <Results />
-          ) : tab === "outliers" ? (
-            <Outliers />
           ) : tab === "account" ? (
             user ? <Account /> : <Login embedded />
           ) : (
