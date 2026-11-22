@@ -6,8 +6,15 @@ import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { TeamLogo } from "../components/props/TeamLogo";
 
 const STATS = [["pts", "PTS"], ["reb", "REB"], ["ast", "AST"]];
-// Green heat on "Need": brightest for players closest to a triple-double.
-const heat = (need) => `rgba(16, 185, 129, ${Math.max(0.06, 0.7 - need * 0.06).toFixed(3)})`;
+// % done: total stats done / total needed, each leg capped at its target.
+const DEFAULT_LEGS = [["reb", 10], ["ast", 10]];
+const pctDone = (p, bets) => {
+  const b = bets?.find((x) => x.status === "pending") || bets?.[0];
+  const legs = b ? b.legs.map((l) => [LEG_STAT[l.market]?.[0], l.threshold]).filter(([k]) => k) : DEFAULT_LEGS;
+  const need = legs.reduce((a, [, t]) => a + t, 0);
+  return need ? Math.round(100 * legs.reduce((a, [k, t]) => a + Math.min(p[k] || 0, t), 0) / need) : 0;
+};
+const pctColor = (pct) => `hsl(${Math.round(pct * 1.42)}, 75%, ${55 - pct * 0.08}%)`;
 // Hidden test hook: ?date=YYYYMMDD&final=1 replays a past slate.
 const testParams = () => {
   const q = new URLSearchParams(window.location.search);
@@ -42,7 +49,7 @@ const GameChip = ({ g }) => (
   </div>
 );
 
-const Row = ({ p, i, game, bets }) => {
+const Row = ({ p, i, game, bets, pct }) => {
   const slug = `${p.game}-${p.key.replace(/\s/g, "-")}`;
   return (
     <tr data-testid={`live-row-${slug}`} className="border-t border-slate-800/70 hover:bg-white/[0.03] transition-colors">
@@ -64,8 +71,8 @@ const Row = ({ p, i, game, bets }) => {
       {STATS.map(([k]) => (
         <td key={k} data-testid={`live-${k}-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm ${p[k] >= 10 ? "text-emerald-400 font-bold" : "text-slate-200"}`}>{p[k]}</td>
       ))}
-      <td data-testid={`live-need-${slug}`} style={{ background: heat(p.need) }} className="py-2.5 px-4 text-center font-mono text-sm font-bold text-white">
-        {p.need === 0 ? "10/10" : p.need}
+      <td data-testid={`live-pct-${slug}`} style={{ color: pctColor(pct) }} className="py-2.5 px-4 text-center font-mono text-sm font-bold">
+        {pct}%
       </td>
       {bets && <MyBets p={p} bets={bets} slug={slug} />}
     </tr>
@@ -100,7 +107,9 @@ export default function LiveTracker() {
   const betsBy = {};
   bets.forEach((b) => { (betsBy[normName(b.player)] ||= []).push(b); });
   const all = data?.players || [];
-  const players = mine ? all.filter((p) => betsBy[normName(p.name)]) : all;
+  const players = (mine ? all.filter((p) => betsBy[normName(p.name)]) : all)
+    .map((p) => ({ p, pct: pctDone(p, betsBy[normName(p.name)]) }))
+    .sort((a, b) => b.pct - a.pct);
 
   return (
     <div className="space-y-6">
@@ -109,7 +118,7 @@ export default function LiveTracker() {
           <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
             <Crosshair data-testid="live-tracker-logo" className="h-8 w-8 text-white" /> In-Game Tracker
           </h1>
-          <p className="text-sm text-slate-400 mt-1">Every player in games in progress, ranked by how many rebounds and assists they still need to reach 10 of each (points ignored).</p>
+          <p className="text-sm text-slate-400 mt-1">Every player in games in progress, ranked by % done toward your bet's legs (or 10 rebounds + 10 assists if you have no bet on them).</p>
           <p data-testid="live-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · refreshes every 30 seconds` : "Loading live box scores…"}
           </p>
@@ -145,12 +154,12 @@ export default function LiveTracker() {
               <th className="py-3 px-4 text-right font-semibold">Game</th>
               <th className="py-3 px-4 text-right font-semibold">MIN</th>
               {STATS.map(([k, l]) => <th key={k} className="py-3 px-4 text-right font-semibold">{l}</th>)}
-              <th className="py-3 px-4 text-center font-semibold text-white border-b-2 border-slate-300" title="Rebounds + assists still needed to reach 10/10">Need (RA)</th>
+              <th className="py-3 px-4 text-center font-semibold text-white border-b-2 border-slate-300" title="Stats done ÷ stats needed — uses your bet's legs if tracked, otherwise 10 reb + 10 ast">% Done</th>
               {mine && <th className="py-3 px-4 text-left font-semibold">My Bets</th>}
             </tr>
           </thead>
           <tbody>
-            {players.map((p, i) => <Row key={`${p.game}-${p.key}`} p={p} i={i} game={games[p.game]} bets={mine ? betsBy[normName(p.name)] || [] : null} />)}
+            {players.map(({ p, pct }, i) => <Row key={`${p.game}-${p.key}`} p={p} i={i} pct={pct} game={games[p.game]} bets={mine ? betsBy[normName(p.name)] || [] : null} />)}
           </tbody>
         </table>
         {data && !players.length && (

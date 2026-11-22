@@ -132,3 +132,6 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 
 ## 2026-11 Back to Google sign-in (optional)
 - Reverted email/password; Emergent Google auth only for Kalshi link + in-app betting; guests use all tools; bet tracker shared again (no user_id filter)
+
+## 2026-06 Update
+- In-Game Tracker: replaced "Need (RA)" with color-coded "% Done" column (total stats done ÷ total needed, legs capped; uses tracked bet legs or default 10 reb + 10 ast; red→green; sorted by %).
