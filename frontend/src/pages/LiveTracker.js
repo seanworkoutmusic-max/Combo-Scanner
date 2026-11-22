@@ -14,7 +14,7 @@ const pctDone = (p, bets) => {
   const need = legs.reduce((a, [, t]) => a + t, 0);
   return need ? Math.round(100 * legs.reduce((a, [k, t]) => a + Math.min(p[k] || 0, t), 0) / need) : 0;
 };
-const pctColor = (pct) => `hsl(${Math.round(pct * 1.42)}, 75%, ${55 - pct * 0.08}%)`;
+const pctColor = (pct) => `hsla(${Math.round(pct * 1.42)}, 75%, 42%, ${(0.25 + pct * 0.0065).toFixed(3)})`;
 // Hidden test hook: ?date=YYYYMMDD&final=1 replays a past slate.
 const testParams = () => {
   const q = new URLSearchParams(window.location.search);
@@ -71,7 +71,7 @@ const Row = ({ p, i, game, bets, pct }) => {
       {STATS.map(([k]) => (
         <td key={k} data-testid={`live-${k}-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm ${p[k] >= 10 ? "text-emerald-400 font-bold" : "text-slate-200"}`}>{p[k]}</td>
       ))}
-      <td data-testid={`live-pct-${slug}`} style={{ color: pctColor(pct) }} className="py-2.5 px-4 text-center font-mono text-sm font-bold">
+      <td data-testid={`live-pct-${slug}`} style={{ background: pctColor(pct) }} className="py-2.5 px-4 text-center font-mono text-sm font-bold text-white">
         {pct}%
       </td>
       {bets && <MyBets p={p} bets={bets} slug={slug} />}
