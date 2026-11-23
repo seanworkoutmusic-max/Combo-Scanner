@@ -62,8 +62,9 @@ class _Limiter:
 
 class _SharedLimiter:
     """Account-wide pacing shared by every server copy via a Mongo slot; best waiter (slips first, then newest scan) goes next."""
-    def __init__(self, per_min):
+    def __init__(self, per_min, slot_id, burst=0):
         self.interval, self.waiters, self.seq, self.worker, self.local = 60 / per_min, [], 0, None, 0.0
+        self.slot_id, self.burst = slot_id, burst * 60 / per_min  # burst: calls allowed back-to-back when idle
 
     async def wait(self, key=None):
         fut = asyncio.get_running_loop().create_future()
@@ -76,10 +77,10 @@ class _SharedLimiter:
     async def _reserve(self):
         now = time.time()
         if db is None:
-            self.local = max(self.local, now) + self.interval
+            self.local = max(self.local, now - self.burst) + self.interval
             return self.local - self.interval
         doc = await db.rate_slots.find_one_and_update(
-            {"_id": "oddsblaze_sgp"}, [{"$set": {"t": {"$add": [{"$max": [{"$ifNull": ["$t", 0]}, now]}, self.interval]}}}],
+            {"_id": self.slot_id}, [{"$set": {"t": {"$add": [{"$max": [{"$ifNull": ["$t", 0]}, now - self.burst]}, self.interval]}}}],
             upsert=True, return_document=ReturnDocument.AFTER)
         return doc["t"] - self.interval
 
@@ -108,7 +109,9 @@ _scan_id = 0
 
 
 _all_limit = _Limiter(290)
-_sgp_limit = _SharedLimiter(24)
+# Account cap is 30/min: background scans get a steady 16/min, slips get their own 6/min lane that can burst a whole slip at once.
+_sgp_limit = _SharedLimiter(16, "oddsblaze_sgp")
+_slip_limit = _SharedLimiter(6, "oddsblaze_slip", burst=6)
 
 
 def configured():
@@ -168,7 +171,7 @@ async def _price(client, book, sgps, ttl=120, gen=0):
 
 async def _fetch_price(client, book, sgps, key):
     for attempt in range(3):
-        await _sgp_limit.wait(key)
+        await (_slip_limit if _gen.get(key, 0) >= PRIORITY else _sgp_limit).wait(key)
         await _all_limit.wait(key)
         r = await client.post(f"https://{book}.sgp.oddsblaze.com/", params={"key": os.environ["ODDSBLAZE_API_KEY"]}, json=list(sgps))
         if r.status_code != 429:
@@ -186,6 +189,21 @@ async def _fetch_price(client, book, sgps, key):
     return price
 
 
+async def _safe_props(client, book, live):
+    try:
+        return await _book_props(client, book, ttl=300, live=live)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        logger.warning("OddsBlaze %s props failed: %s", book, e)
+        return {}
+
+
+async def warm(live=False):
+    """Pre-load every book's prop list so a slip only waits on the SGP price calls."""
+    if configured():
+        async with _lock:
+            await asyncio.gather(*(_safe_props(_http(), b, live) for b in BOOKS))
+
+
 async def sgp_prices(requests, books=None, timeout=None, live=False, priority=False):
     """requests: [(away, home, [(player_key, market, threshold|None), ...])] -> list of {"dk": american, "fan": american, ...}."""
     global _scan_id
@@ -197,13 +215,7 @@ async def sgp_prices(requests, books=None, timeout=None, live=False, priority=Fa
         return out
     client = _http()
     async with _lock:
-        props = {}
-        for b in books:
-            try:
-                props[b] = await _book_props(client, b, live=live)
-            except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
-                logger.warning("OddsBlaze %s props failed: %s", b, e)
-                props[b] = {}
+        props = dict(zip(books, await asyncio.gather(*(_safe_props(client, b, live) for b in books))))
     jobs = []
     for i, (away, home, legs) in enumerate(requests):
         for rank, (book, short) in enumerate(books.items()):

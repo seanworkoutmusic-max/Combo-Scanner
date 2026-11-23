@@ -110,16 +110,17 @@ export default function Props({ settings, update, status }) {
     setLive(null);
     const sent = tickers;
     const map = { dk: "DraftKings", fd: "FanDuel", fan: "Fanatics", mgm: "BetMGM", hr: "Hard Rock" };
-    const fetchSgp = () => legs.length >= 2 && postSgp(tickers.split(",")).then((r) => {
-      if (sent === JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(","))
-        setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
-          .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));
+    let retry = null;
+    const fetchSgp = (again) => legs.length >= 2 && postSgp(tickers.split(",")).then((r) => {
+      if (sent !== JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(",")) return;
+      setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
+        .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));
+      if (again && r.pending) retry = setTimeout(() => fetchSgp(false), 10000); // one pickup for books still in flight
     }).catch(() => {});
-    fetchSgp();
+    fetchSgp(true); // priced once per slip change
     const auto = status?.kalshi_key && legs.length >= 2 ? setTimeout(getLiveQuote, 800) : null;
     const t = setInterval(refreshSlip, 30000);
-    const s = setInterval(fetchSgp, 20000); // keeps filling books that were still queued
-    return () => { clearInterval(t); clearInterval(s); clearTimeout(auto); };
+    return () => { clearInterval(t); clearTimeout(retry); clearTimeout(auto); };
   }, [tickers, status?.kalshi_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = useMemo(() => data?.players.find((p) => p.key === player), [data, player]);

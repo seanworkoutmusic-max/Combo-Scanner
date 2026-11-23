@@ -443,6 +443,7 @@ async def props_game(code: str):
     g = (await kalshi_props.load_props()).get(code)
     if not g:
         raise HTTPException(404, "Game not found on Kalshi")
+    asyncio.create_task(oddsblaze.warm())
     players = []
     photos = await espn.headshots()
     for p in g["players"].values():
@@ -510,7 +511,7 @@ async def props_sgp(req: SlipReq):
         return {"prices": {}, "configured": oddsblaze.configured()}
     code = legs[0][0]
     prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fd", "fan", "mgm", "hr"}, timeout=25, priority=True))[0]
-    return {"prices": prices, "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
+    return {"prices": prices, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
 @app.on_event("startup")
