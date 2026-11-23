@@ -4,6 +4,7 @@ import os
 import time
 
 import httpx
+from pymongo import ReturnDocument
 
 from kalshi import TEAMS, norm_name
 
@@ -59,12 +60,55 @@ class _Limiter:
             self.timer = asyncio.get_running_loop().call_later(60 - (now - self.calls[0]) + 0.05, self._kick)
 
 
+class _SharedLimiter:
+    """Account-wide pacing shared by every server copy via a Mongo slot; best waiter (slips first, then newest scan) goes next."""
+    def __init__(self, per_min):
+        self.interval, self.waiters, self.seq, self.worker, self.local = 60 / per_min, [], 0, None, 0.0
+
+    async def wait(self, key=None):
+        fut = asyncio.get_running_loop().create_future()
+        self.seq += 1
+        self.waiters.append((self.seq, key, fut))
+        if self.worker is None or self.worker.done():
+            self.worker = asyncio.create_task(self._run())
+        await fut
+
+    async def _reserve(self):
+        now = time.time()
+        if db is None:
+            self.local = max(self.local, now) + self.interval
+            return self.local - self.interval
+        doc = await db.rate_slots.find_one_and_update(
+            {"_id": "oddsblaze_sgp"}, [{"$set": {"t": {"$add": [{"$max": [{"$ifNull": ["$t", 0]}, now]}, self.interval]}}}],
+            upsert=True, return_document=ReturnDocument.AFTER)
+        return doc["t"] - self.interval
+
+    async def _run(self):
+        while True:
+            self.waiters = [w for w in self.waiters if not w[2].done()]
+            if not self.waiters:
+                return
+            w = max(self.waiters, key=lambda w: (_gen.get(w[1], 0), -w[0]))
+            self.waiters.remove(w)
+            try:
+                delay = await self._reserve() - time.time()
+            except Exception as e:  # Mongo hiccup: fall back to local pacing
+                logger.warning("OddsBlaze shared limiter failed: %s", e)
+                delay = self.interval
+            if delay > 0:
+                await asyncio.sleep(delay)
+            if not w[2].done():
+                w[2].set_result(None)
+
+
+db = None  # set by server.py
+PRIORITY = 10 ** 9  # added to the scan id for interactive slip requests
 _gen = {}  # key -> id of the newest scan that asked for it; newest scans are served first
 _scan_id = 0
 
 
 _all_limit = _Limiter(290)
-_sgp_limit = _Limiter(29)
+_sgp_limit = _SharedLimiter(24)
 
 
 def configured():
@@ -129,20 +173,24 @@ async def _fetch_price(client, book, sgps, key):
         r = await client.post(f"https://{book}.sgp.oddsblaze.com/", params={"key": os.environ["ODDSBLAZE_API_KEY"]}, json=list(sgps))
         if r.status_code != 429:
             break
-        await asyncio.sleep(1.0 * (attempt + 1))
-    if r.status_code != 200:
+        logger.warning("OddsBlaze %s SGP rate limited (429), attempt %d", book, attempt + 1)
+        await asyncio.sleep(2.0 * (attempt + 1))
+    if r.status_code == 404:  # book doesn't offer this combo
         return None
+    if r.status_code != 200:
+        logger.warning("OddsBlaze %s SGP returned %s; serving last known price", book, r.status_code)
+        return (_sgp.get(key) or {}).get("price")
     p = r.json().get("price")
     price = int(p) if p and p.lstrip("+-").isdigit() else None
     _sgp[key] = {"t": time.time(), "price": price}
     return price
 
 
-async def sgp_prices(requests, books=None, timeout=None, live=False):
+async def sgp_prices(requests, books=None, timeout=None, live=False, priority=False):
     """requests: [(away, home, [(player_key, market, threshold|None), ...])] -> list of {"dk": american, "fan": american, ...}."""
     global _scan_id
     _scan_id += 1
-    gen = _scan_id
+    gen = _scan_id + (PRIORITY if priority else 0)
     out = [{} for _ in requests]
     books = {b: s for b, s in BOOKS.items() if books is None or s in books}
     if not configured() or not requests:

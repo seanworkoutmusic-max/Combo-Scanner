@@ -135,3 +135,4 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 
 ## 2026-06 Update
 - In-Game Tracker: replaced "Need (RA)" with color-coded "% Done" column (total stats done ÷ total needed, legs capped; uses tracked bet legs or default 10 reb + 10 ast; red→green; sorted by %).
+- OddsBlaze SGP pacing now account-wide across server copies (Mongo `rate_slots` slot, 24/min); Parlay Builder slip requests get priority over scanner; 429s logged + last price served; Parlay Builder re-polls book odds every 20s.

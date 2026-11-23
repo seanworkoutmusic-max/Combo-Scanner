@@ -108,18 +108,18 @@ export default function Props({ settings, update, status }) {
     refreshSlip();
     setParlayOdds({});
     setLive(null);
-    if (legs.length >= 2) {
-      const sent = tickers;
-      postSgp(tickers.split(",")).then((r) => {
-        const map = { dk: "DraftKings", fd: "FanDuel", fan: "Fanatics", mgm: "BetMGM", hr: "Hard Rock" };
-        if (sent === JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(","))
-          setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
-            .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));
-      }).catch(() => {});
-    }
+    const sent = tickers;
+    const map = { dk: "DraftKings", fd: "FanDuel", fan: "Fanatics", mgm: "BetMGM", hr: "Hard Rock" };
+    const fetchSgp = () => legs.length >= 2 && postSgp(tickers.split(",")).then((r) => {
+      if (sent === JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(","))
+        setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
+          .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));
+    }).catch(() => {});
+    fetchSgp();
     const auto = status?.kalshi_key && legs.length >= 2 ? setTimeout(getLiveQuote, 800) : null;
     const t = setInterval(refreshSlip, 30000);
-    return () => { clearInterval(t); clearTimeout(auto); };
+    const s = setInterval(fetchSgp, 20000); // keeps filling books that were still queued
+    return () => { clearInterval(t); clearInterval(s); clearTimeout(auto); };
   }, [tickers, status?.kalshi_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = useMemo(() => data?.players.find((p) => p.key === player), [data, player]);

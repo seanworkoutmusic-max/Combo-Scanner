@@ -34,6 +34,7 @@ db = client[os.environ['DB_NAME']]
 
 app = FastAPI()
 auth.init(db)
+oddsblaze.db = db
 api_router = APIRouter(prefix="/api")  # browsing is open; bets and Kalshi trading routes require sign-in
 logger = logging.getLogger(__name__)
 
@@ -508,7 +509,7 @@ async def props_sgp(req: SlipReq):
     if len(legs) < 2 or None in legs or len({x[0] for x in legs}) > 1:
         return {"prices": {}, "configured": oddsblaze.configured()}
     code = legs[0][0]
-    prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fd", "fan", "mgm", "hr"}, timeout=25))[0]
+    prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fd", "fan", "mgm", "hr"}, timeout=25, priority=True))[0]
     return {"prices": prices, "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
