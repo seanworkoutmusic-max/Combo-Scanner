@@ -10,7 +10,6 @@ import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { Checkbox } from "../components/ui/checkbox";
 
-const UNIT = 10;
 const STATUS_TONE = { won: "text-emerald-400", lost: "text-red-400", void: "text-slate-400", pending: "text-white" };
 
 const avgOdds = (b) => {
@@ -19,7 +18,8 @@ const avgOdds = (b) => {
 };
 const pct = (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`);
 const day = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const fmtUnits = (v) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${Math.abs(v / UNIT).toFixed(2)}u`;
+// Units mode is flat staking: every bet counts as exactly 1u, whatever was actually staked, so results compare fairly.
+const fmtUnits = (v) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${Math.abs(v).toFixed(2)}u`;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 // Slate day from the game code (e.g. 26NOV04...) so bets group by the game date, as sortable YYYYMMDD.
 const slateKey = (b) => {
@@ -76,7 +76,7 @@ const ChartTip = ({ active, payload, fmt }) => active && payload?.length ? (
   </div>
 ) : null;
 
-const axisFmt = (units) => (v) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${units ? `${Math.abs(v / UNIT).toFixed(1)}u` : `$${Math.abs(v).toFixed(0)}`}`;
+const axisFmt = (units) => (v) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${units ? `${Math.abs(v).toFixed(1)}u` : `$${Math.abs(v).toFixed(0)}`}`;
 const tick = { fill: "#94a3b8", fontSize: 11 };
 
 const ProfitChart = ({ points, fmt, units }) => (
@@ -135,12 +135,12 @@ export default function Results() {
 
   const rows = useMemo(() => (bets || [])
     .filter((b) => !combo.length || combo.includes(b.combo))
-    .map((b) => ({ ...b, pl: profit(b), odds: avgOdds(b), evX: b.ev })), [bets, combo]);
+    .map((b) => ({ ...b, risk: units ? 1 : b.stake, pl: units ? profit({ ...b, stake: 1 }) : profit(b), odds: avgOdds(b), evX: b.ev })), [bets, combo, units]);
 
   const s = useMemo(() => {
     const settled = rows.filter((b) => b.status === "won" || b.status === "lost");
     const pl = settled.reduce((a, b) => a + b.pl, 0);
-    const risked = settled.reduce((a, b) => a + b.stake, 0);
+    const risked = settled.reduce((a, b) => a + b.risk, 0);
     const evs = rows.filter((b) => b.evX != null);
     let run = 0;
     const byDay = {};
