@@ -85,16 +85,21 @@ const Row = ({ r, picked, onToggle, stat }) => {
 };
 
 export default function PrizePicksFga() {
-  const [data, setData] = useState(null);
+  const [byStat, setByStat] = useState({});
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
   const [stat, setStat] = useState(() => localStorage.getItem("pp-stat") || STATS[0][0]);
   const [, short, label] = STATS.find(([k]) => k === stat) || STATS[0];
-  const load = async (s = stat) => {
+  const data = byStat[stat] || null;
+  // Loads every stat at once so each tab can show its line count.
+  const load = async () => {
     setLoading(true);
-    try { const d = await getPrizePicksProps(s); if (s === localStorage.getItem("pp-stat")) setData(d); } catch (e) { toast.error(errMsg(e)); } finally { setLoading(false); }
+    await Promise.all(STATS.map(([k]) => getPrizePicksProps(k).then((d) => setByStat((m) => ({ ...m, [k]: d })))
+      .catch((e) => k === stat && toast.error(errMsg(e)))));
+    setLoading(false);
   };
-  useEffect(() => { localStorage.setItem("pp-stat", stat); setData(null); load(stat); }, [stat]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => localStorage.setItem("pp-stat", stat), [stat]);
 
   const rows = useMemo(() => (data?.rows || []).map((r) => ({ ...r, edge: edgeOf(r.fanatics, r.model) }))
     .filter((r) => !q || `${r.player} ${r.team} ${r.game}`.toLowerCase().includes(q.toLowerCase()))
@@ -111,12 +116,14 @@ export default function PrizePicksFga() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> Shot Props
+            <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> FGA Props
           </h1>
-          <div data-testid="fga-stat-tabs" className="flex items-center gap-1 mt-3">
+          <div data-testid="fga-stat-tabs" className="flex items-center gap-6 mt-4">
             {STATS.map(([k, l]) => (
               <button key={k} data-testid={`fga-stat-${l.toLowerCase()}`} onClick={() => setStat(k)}
-                className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors ${k === stat ? "bg-white text-slate-950" : "text-slate-400 hover:text-white hover:bg-white/[0.05]"}`}>{l}</button>
+                className={`flex items-center gap-2 pb-2 border-b-2 text-sm font-semibold transition-colors ${k === stat ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
+                {l}<span data-testid={`fga-stat-count-${l.toLowerCase()}`} className="font-mono text-xs font-normal text-slate-500">{byStat[k]?.rows?.length ?? ""}</span>
+              </button>
             ))}
           </div>
           <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
@@ -126,7 +133,7 @@ export default function PrizePicksFga() {
         <div className="flex items-center gap-2">
           <input data-testid="fga-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search player or team"
             className="h-9 w-56 px-3 rounded-lg border border-slate-700 bg-[#0E0E0E] text-sm text-white outline-none focus:border-white/60 placeholder:text-slate-600" />
-          <button data-testid="fga-refresh-btn" onClick={() => load()} disabled={loading}
+          <button data-testid="fga-refresh-btn" onClick={load} disabled={loading}
             className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </button>
