@@ -85,6 +85,9 @@ async def season_averages(ttl=3600):
             "headshot": (ath.get("headshot") or {}).get("href"), "gp": int(_f(vals.get("gamesPlayed"))),
             "min": _f(vals.get("avgMinutes")), "pts": _f(vals.get("avgPoints")), "reb": _f(vals.get("avgRebounds")),
             "ast": _f(vals.get("avgAssists")), "dd": int(_f(vals.get("doubleDouble"))), "td": int(_f(vals.get("tripleDouble"))),
+            "tot_pts": _f(vals.get("points")), "tot_fgm": _f(vals.get("fieldGoalsMade")), "tot_fga": _f(vals.get("fieldGoalsAttempted")),
+            "tot_3pm": _f(vals.get("threePointFieldGoalsMade")), "tot_3pa": _f(vals.get("threePointFieldGoalsAttempted")),
+            "tot_ftm": _f(vals.get("freeThrowsMade")), "fga": _f(vals.get("avgFieldGoalsAttempted")),
         })
     if rows:
         _stats.update(t=time.time(), rows=rows, season=(d.get("requestedSeason") or {}).get("displayName"))

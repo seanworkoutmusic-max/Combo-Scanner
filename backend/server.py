@@ -525,7 +525,9 @@ async def prizepicks_fga():
     except httpx.HTTPError as e:
         raise HTTPException(502, f"SportsGameOdds unavailable: {e}")
     photos = await espn.headshots()
-    rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot")} for r in d["rows"]]
+    season = {s["key"]: s for s in (await espn.season_averages())["rows"]}
+    rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot"),
+             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])))} for r in d["rows"]]
     return {"configured": True, "rows": rows, "updated_at": datetime.fromtimestamp(d["updated_at"], timezone.utc).isoformat()}
 
 

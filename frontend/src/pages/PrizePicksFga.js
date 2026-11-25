@@ -11,12 +11,18 @@ const pct = (p) => (p == null ? "—" : `${(p * 100).toFixed(1)}%`);
 const tip = (s) => (s ? new Date(s).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
 // Best PrizePicks side from Fanatics: devigged when both sides exist, raw implied when one-way.
-const edgeOf = (f) => {
-  if (!f?.same_line) return null;
+const edgeOf = (f, m) => {
+  if (!f?.same_line) return m ? modelEdge(m) : null;
   const over = f.fair_over ?? prob(f.over);
   const under = f.fair_over != null ? 1 - f.fair_over : prob(f.under);
   const best = [["Over", over], ["Under", under]].filter(([, p]) => p != null).sort((a, b) => b[1] - a[1])[0];
   return best ? { side: best[0], p: best[1], edge: best[1] - BREAK_EVEN, oneWay: f.fair_over == null } : null;
+};
+
+// No usable Fanatics line: fall back to the FGA projection.
+const modelEdge = (m) => {
+  const [side, p] = m.over >= m.under ? ["Over", m.over] : ["Under", m.under];
+  return { side, p, edge: p - BREAK_EVEN, model: true };
 };
 
 const Row = ({ r }) => {
@@ -34,10 +40,17 @@ const Row = ({ r }) => {
         </div>
       </td>
       <td data-testid={`fga-pp-line-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm font-bold text-white">{r.line}</td>
+      <td data-testid={`fga-proj-pts-${slug}`} title={r.proj_books ? `No-vig points line averaged over ${r.proj_books} books` : ""} className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{r.proj_pts ?? "—"}</td>
+      <td data-testid={`fga-proj-fga-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm font-semibold text-white"
+        title={r.model ? `FG ${(r.model.fg_pct * 100).toFixed(1)}% · 3PT ${r.model.tp_pct != null ? (r.model.tp_pct * 100).toFixed(1) + "%" : "—"} · ${r.model.pps} pts/shot · ${(r.model.ft_share * 100).toFixed(0)}% of pts from FTs · season ${r.model.season_fga} FGA` : ""}>
+        {r.model?.fga ?? "—"}
+        {r.model && <div className="text-[10px] font-normal text-slate-500">{r.model.pps} pts/shot</div>}
+      </td>
       <td data-testid={`fga-fan-line-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm ${f && !f.same_line ? "text-amber-300" : "text-slate-300"}`}>{f?.line ?? "—"}</td>
       <td data-testid={`fga-fan-over-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm text-slate-200">{f?.over ?? "—"}</td>
       <td data-testid={`fga-fan-under-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm text-slate-200">{f?.under ?? "—"}</td>
-      <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{e ? `${e.side} ${pct(e.p)}${e.oneWay ? "*" : ""}` : "—"}</td>
+      <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{e ? `${e.side} ${pct(e.p)}${e.oneWay ? "*" : ""}` : "—"}
+        {e?.model && <div data-testid={`fga-model-tag-${slug}`} className="text-[10px] uppercase tracking-wider text-sky-400">model</div>}</td>
       <td data-testid={`fga-edge-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${e == null ? "text-slate-600" : e.edge > 0 ? "text-emerald-400" : "text-red-400"}`}>
         {e == null ? "—" : `${e.edge > 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%`}
       </td>
@@ -63,7 +76,7 @@ export default function PrizePicksFga() {
   };
   useEffect(() => { load(); }, []);
 
-  const rows = useMemo(() => (data?.rows || []).map((r) => ({ ...r, edge: edgeOf(r.fanatics) }))
+  const rows = useMemo(() => (data?.rows || []).map((r) => ({ ...r, edge: edgeOf(r.fanatics, r.model) }))
     .filter((r) => !q || `${r.player} ${r.team} ${r.game}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.edge?.edge ?? -9) - (a.edge?.edge ?? -9) || (a.starts_at || "").localeCompare(b.starts_at || "") || a.game.localeCompare(b.game) || b.line - a.line), [data, q]);
   const withFan = rows.filter((r) => r.fanatics).length;
@@ -75,7 +88,7 @@ export default function PrizePicksFga() {
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
             <Target className="h-8 w-8 text-white" /> FGA Props
           </h1>
-          <p className="text-sm text-slate-400 mt-1">PrizePicks Field Goals Attempted lines vs Fanatics odds. Edge is Fanatics' win chance on the best side minus PrizePicks' 54.25% break-even.</p>
+          <p className="text-sm text-slate-400 mt-1">PrizePicks Field Goals Attempted lines vs Fanatics odds. With no Fanatics line, a model projects FGA from the books' average points line ÷ season points per shot (FG% & 3PT%, minus free-throw points). Edge = win chance on the best side − PrizePicks' 54.25% break-even.</p>
           <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `${rows.length} PrizePicks lines · ${withFan} with Fanatics odds · updated ${new Date(data.updated_at || Date.now()).toLocaleTimeString()}` : "Loading lines…"}
           </p>
@@ -93,11 +106,13 @@ export default function PrizePicksFga() {
       {data && !data.configured && <div data-testid="fga-not-configured" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">SportsGameOdds key is missing.</div>}
 
       <div className="rounded-xl border border-slate-800 bg-[#181818] overflow-x-auto">
-        <table data-testid="fga-table" className="w-full min-w-[960px]">
+        <table data-testid="fga-table" className="w-full min-w-[1120px]">
           <thead>
             <tr className="text-xs text-slate-400">
               <th className="py-3 px-4 text-left font-semibold">Player</th>
               <th className="py-3 px-4 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><img src="/prizepicks.png" alt="" className="h-4 w-4 rounded-[3px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />PrizePicks</span></th>
+              <th className="py-3 px-4 text-right font-semibold">Proj PTS</th>
+              <th className="py-3 px-4 text-right font-semibold">Proj FGA</th>
               <th className="py-3 px-4 text-right font-semibold">Fanatics line</th>
               <th className="py-3 px-4 text-right font-semibold">Over</th>
               <th className="py-3 px-4 text-right font-semibold">Under</th>
