@@ -138,3 +138,4 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - OddsBlaze SGP pacing now account-wide across server copies (Mongo `rate_slots` slot, 24/min); Parlay Builder slip requests get priority over scanner; 429s logged + last price served; Parlay Builder re-polls book odds every 20s.
 - Slip pricing lane: separate shared 6/min burstable OddsBlaze budget for Parlay Builder (scanner 16/min); book prop lists fetched in parallel + pre-warmed when a game opens; slip priced once per change (one follow-up only if still pending). ~3s per slip.
 - SGP Scanner: game picker beside Filter (scan & show one game or all); Bet size + Slippage moved into Filter pop-up "Bot Settings" section.
+- FGA Props page (/fga): PrizePicks Field Goals Attempted lines (SportsGameOdds, key SPORTSGAMEODDS_API_KEY) vs Fanatics odds, devig + edge vs 54.25% PP break-even, PrizePicks deeplinks. Backend sgo.py, GET /api/prizepicks/fga (2-min cache).

@@ -1,9 +1,10 @@
-import { BookOpen, ClipboardList, Crosshair, Search, Layers, TrendingUp, UserRound } from "lucide-react";
+import { BookOpen, ClipboardList, Crosshair, Search, Layers, Target, TrendingUp, UserRound } from "lucide-react";
 import { HowItWorks } from "./HowItWorks";
 
 const TABS = [
   { id: "scanner", label: "SGP Scanner", testid: "nav-tab-scanner", icon: Search },
   { id: "props", label: "Parlay Builder", testid: "nav-tab-props", icon: Layers },
+  { id: "fga", label: "FGA Props", testid: "nav-tab-fga", icon: Target },
   { id: "bets", label: "Your Bets", testid: "nav-tab-bets", icon: ClipboardList },
   { id: "results", label: "Performance", testid: "nav-tab-results", icon: TrendingUp },
 ];

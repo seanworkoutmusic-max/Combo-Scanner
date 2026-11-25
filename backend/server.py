@@ -28,6 +28,7 @@ import bets  # noqa: E402
 import nhl  # noqa: E402
 import auth  # noqa: E402
 import kalshi_link  # noqa: E402
+import sgo  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -512,6 +513,20 @@ async def props_sgp(req: SlipReq):
     code = legs[0][0]
     prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fd", "fan", "mgm", "hr"}, timeout=25, priority=True))[0]
     return {"prices": prices, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
+
+
+@api_router.get("/prizepicks/fga")
+async def prizepicks_fga():
+    """PrizePicks Field Goals Attempted lines next to Fanatics odds (SportsGameOdds)."""
+    if not sgo.configured():
+        return {"configured": False, "rows": []}
+    try:
+        d = await sgo.board()
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"SportsGameOdds unavailable: {e}")
+    photos = await espn.headshots()
+    rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot")} for r in d["rows"]]
+    return {"configured": True, "rows": rows, "updated_at": datetime.fromtimestamp(d["updated_at"], timezone.utc).isoformat()}
 
 
 @app.on_event("startup")
