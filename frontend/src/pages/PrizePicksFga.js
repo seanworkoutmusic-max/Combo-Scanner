@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ExternalLink, Plus, RefreshCw } from "lucide-react";
+import { Check, Plus, RefreshCw } from "lucide-react";
 import { PPSlip } from "../components/props/PPSlip";
 import { getPrizePicksFga, errMsg } from "../lib/api";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
@@ -50,21 +50,13 @@ const Row = ({ r, picked, onToggle }) => {
       <td data-testid={`fga-proj-fga-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm font-semibold text-white"
         title={r.model ? `FG ${(r.model.fg_pct * 100).toFixed(1)}% · 3PT ${r.model.tp_pct != null ? (r.model.tp_pct * 100).toFixed(1) + "%" : "—"} · ${r.model.pps} pts/shot · ${(r.model.ft_share * 100).toFixed(0)}% of pts from FTs · season ${r.model.season_fga} FGA` : ""}>
         {r.model?.fga ?? "—"}
-        {r.model && <div className="text-[10px] font-normal text-slate-500">{r.model.pps} pts/shot</div>}
       </td>
-      <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{e ? `${e.side} ${pct(e.p)}${e.oneWay ? "*" : ""}` : "—"}
-        {e?.model && <div data-testid={`fga-model-tag-${slug}`} className="text-[10px] uppercase tracking-wider text-sky-400">model</div>}</td>
+      <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{e ? `${e.side} ${pct(e.p)}${e.oneWay ? "*" : ""}` : "—"}</td>
       <td data-testid={`fga-edge-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${e == null ? "text-slate-600" : e.edge > 0 ? "text-emerald-400" : "text-red-400"}`}>
         {e == null ? "—" : `${e.edge > 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%`}
       </td>
       <td className="py-2.5 px-4 text-right whitespace-nowrap">
         <span className="inline-flex items-center gap-2">
-        {r.pp_link && (
-          <a data-testid={`fga-pp-link-${slug}`} href={r.pp_link} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-700 text-xs font-semibold text-white hover:bg-white/[0.06] transition-colors">
-            PrizePicks <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
         {e && tokenOf(r, e.side) && (
           <button data-testid={`fga-add-${slug}`} onClick={() => onToggle(r)} title={picked ? "Remove from slip" : `Add ${e.side} ${r.line} to slip`}
             className={`h-6 w-6 inline-flex items-center justify-center rounded-full border transition-[opacity,background-color] ${picked ? "opacity-100 border-[#7c9cff] bg-[#7c9cff] text-slate-950" : "opacity-0 group-hover:opacity-100 focus:opacity-100 border-slate-400 text-white hover:bg-white/10"}`}>
@@ -104,7 +96,6 @@ export default function PrizePicksFga() {
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
             <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> FGA Props
           </h1>
-          <p className="text-sm text-slate-400 mt-1">PrizePicks Field Goals Attempted lines vs Fanatics odds. With no Fanatics line, a model projects FGA from the books' average points line ÷ season points per shot (FG% & 3PT%, minus free-throw points). Edge = win chance on the best side − PrizePicks' 54.25% break-even.</p>
           <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `${rows.length} PrizePicks lines · ${withFan} with Fanatics odds · updated ${new Date(data.updated_at || Date.now()).toLocaleTimeString()}` : "Loading lines…"}
           </p>
@@ -129,7 +120,7 @@ export default function PrizePicksFga() {
             <tr className="text-xs text-slate-400">
               <th className="py-3 px-4 text-left font-semibold">Player</th>
               <th className="py-3 px-4 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><img src="/prizepicks.png" alt="" data-testid="fga-pp-head-logo" className="h-4 w-4 object-contain" />PrizePicks</span></th>
-              <th className="py-3 px-4 text-right font-semibold">Proj PTS</th>
+              <th className="py-3 px-4 text-right font-semibold">Sportsbook Proj Pts</th>
               <th className="py-3 px-4 text-right font-semibold">Proj FGA</th>
               <th className="py-3 px-4 text-right font-semibold">Fair</th>
               <th className="py-3 px-4 text-right font-semibold">Edge</th>
