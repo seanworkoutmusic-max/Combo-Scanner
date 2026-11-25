@@ -144,3 +144,4 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - FGA page PrizePicks slip: hover + on rows adds best side (one pick per player), slip panel with per-leg chance, Power/Flex break-even + EV (payout tables in PPSlip.js), all-hit %, "Open in PrizePicks" deeplink (projections=id-o|u-line,...), persisted in localStorage pp-slip.
 - Shot Props (renamed from FGA Props, /fga): tabs FGA/3PA/2PA/FGM via GET /api/prizepicks/{stat}. Proj 3PM = avg of per-book no-vig Poisson means (threePointersMade); fallback season 3PM/g. 3PA=p3m/3P%; FGM=(projPts-FTM/g-p3m)/2; 2PA=(FGM-p3m)/2P%; FGA unchanged. Slip picks carry stat label.
 - Page renamed "Optimizer" (sidebar + title). FTM/g = season FTA/g x FT%, shown as FTM/G column; FGM=(pts-FTM-3PM)/2; FGA now (pts-FTM)/pts-per-shot.
+- Optimizer: All/Overs/Unders toggle (localStorage pp-side) forces the side used for Fair/Edge/+ pick.

@@ -11,19 +11,18 @@ const prob = (a) => { const n = Number(a); return !a || Number.isNaN(n) ? null :
 const pct = (p) => (p == null ? "—" : `${(p * 100).toFixed(1)}%`);
 const tip = (s) => (s ? new Date(s).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
-// Best PrizePicks side from Fanatics: devigged when both sides exist, raw implied when one-way.
-const edgeOf = (f, m) => {
-  if (!f?.same_line) return m ? modelEdge(m) : null;
-  const over = f.fair_over ?? prob(f.over);
-  const under = f.fair_over != null ? 1 - f.fair_over : prob(f.under);
-  const best = [["Over", over], ["Under", under]].filter(([, p]) => p != null).sort((a, b) => b[1] - a[1])[0];
-  return best ? { side: best[0], p: best[1], edge: best[1] - BREAK_EVEN, oneWay: f.fair_over == null } : null;
-};
-
-// No usable Fanatics line: fall back to the FGA projection.
-const modelEdge = (m) => {
-  const [side, p] = m.over >= m.under ? ["Over", m.over] : ["Under", m.under];
-  return { side, p, edge: p - BREAK_EVEN, model: true };
+// Best side (or the forced side): Fanatics when it has the same line (devigged if both sides), else the model.
+const edgeOf = (f, m, only) => {
+  let sides, extra;
+  if (f?.same_line) {
+    sides = [["Over", f.fair_over ?? prob(f.over)], ["Under", f.fair_over != null ? 1 - f.fair_over : prob(f.under)]];
+    extra = { oneWay: f.fair_over == null };
+  } else if (m) {
+    sides = [["Over", m.over], ["Under", m.under]];
+    extra = { model: true };
+  } else return null;
+  const best = sides.filter(([s, p]) => p != null && (!only || s === only)).sort((a, b) => b[1] - a[1])[0];
+  return best ? { side: best[0], p: best[1], edge: best[1] - BREAK_EVEN, ...extra } : null;
 };
 
 const tokenOf = (r, side) => {
@@ -89,6 +88,8 @@ export default function PrizePicksFga() {
   const [byStat, setByStat] = useState({});
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
+  const [only, setOnly] = useState(() => localStorage.getItem("pp-side") || "");
+  useEffect(() => localStorage.setItem("pp-side", only), [only]);
   const [stat, setStat] = useState(() => localStorage.getItem("pp-stat") || STATS[0][0]);
   const [, short, label] = STATS.find(([k]) => k === stat) || STATS[0];
   const data = byStat[stat] || null;
@@ -102,9 +103,9 @@ export default function PrizePicksFga() {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => localStorage.setItem("pp-stat", stat), [stat]);
 
-  const rows = useMemo(() => (data?.rows || []).map((r) => ({ ...r, edge: edgeOf(r.fanatics, r.model) }))
+  const rows = useMemo(() => (data?.rows || []).map((r) => ({ ...r, edge: edgeOf(r.fanatics, r.model, only) }))
     .filter((r) => !q || `${r.player} ${r.team} ${r.game}`.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (b.edge?.edge ?? -9) - (a.edge?.edge ?? -9) || (a.starts_at || "").localeCompare(b.starts_at || "") || a.game.localeCompare(b.game) || b.line - a.line), [data, q]);
+    .sort((a, b) => (b.edge?.edge ?? -9) - (a.edge?.edge ?? -9) || (a.starts_at || "").localeCompare(b.starts_at || "") || a.game.localeCompare(b.game) || b.line - a.line), [data, q, only]);
   const withFan = rows.filter((r) => r.fanatics).length;
   const [picks, setPicks] = useState(() => { try { return JSON.parse(localStorage.getItem("pp-slip") || "[]"); } catch { return []; } });
   useEffect(() => localStorage.setItem("pp-slip", JSON.stringify(picks)), [picks]);
@@ -132,6 +133,12 @@ export default function PrizePicksFga() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div data-testid="fga-side-toggle" className="flex h-9 p-0.5 rounded-lg border border-slate-700 bg-[#0E0E0E]">
+            {[["", "All"], ["Over", "Overs"], ["Under", "Unders"]].map(([v, l]) => (
+              <button key={l} data-testid={`fga-side-${l.toLowerCase()}`} onClick={() => setOnly(v)}
+                className={`px-3 rounded-md text-sm font-semibold transition-colors ${only === v ? "bg-white text-slate-950" : "text-slate-400 hover:text-white"}`}>{l}</button>
+            ))}
+          </div>
           <input data-testid="fga-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search player or team"
             className="h-9 w-56 px-3 rounded-lg border border-slate-700 bg-[#0E0E0E] text-sm text-white outline-none focus:border-white/60 placeholder:text-slate-600" />
           <button data-testid="fga-refresh-btn" onClick={load} disabled={loading}
