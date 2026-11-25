@@ -60,6 +60,7 @@ def _rows(events):
             pp = _book(over, "prizepicks")
             if not pp:
                 continue
+            ppu = _book(under, "prizepicks") or {}
             p = e.get("players", {}).get(over.get("playerID")) or {}
             fo, fu = _book(over, "fanatics"), _book(under, "fanatics")
             line = float(pp["overUnder"])
@@ -72,7 +73,7 @@ def _rows(events):
                        "fair_over": round(fair, 4) if fair else None, "same_line": fline == line}
             rows.append({"id": oid, "player_id": over.get("playerID"), "player": p.get("name") or over.get("playerID"), "team": teams.get(p.get("teamID"), ""),
                          "game": game, "starts_at": e["status"].get("startsAt"), "line": line,
-                         "pp_link": pp.get("deeplink"), "fanatics": fan})
+                         "pp_link": pp.get("deeplink"), "pp_under_link": ppu.get("deeplink"), "fanatics": fan})
     return rows
 
 

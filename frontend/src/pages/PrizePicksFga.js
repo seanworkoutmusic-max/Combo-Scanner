@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { Check, ExternalLink, Plus, RefreshCw } from "lucide-react";
+import { PPSlip } from "../components/props/PPSlip";
 import { getPrizePicksFga, errMsg } from "../lib/api";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { TeamLogo } from "../components/props/TeamLogo";
@@ -25,11 +26,16 @@ const modelEdge = (m) => {
   return { side, p, edge: p - BREAK_EVEN, model: true };
 };
 
-const Row = ({ r }) => {
+const tokenOf = (r, side) => {
+  const link = side === "Under" ? r.pp_under_link || r.pp_link?.replace("-o-", "-u-") : r.pp_link;
+  return link ? decodeURIComponent(link.split("projections=")[1] || "") : null;
+};
+
+const Row = ({ r, picked, onToggle }) => {
   const e = r.edge;
   const slug = r.id.replace(/[^a-zA-Z0-9]/g, "-");
   return (
-    <tr data-testid={`fga-row-${slug}`} className="border-t border-slate-800/70 hover:bg-white/[0.03] transition-colors">
+    <tr data-testid={`fga-row-${slug}`} className={`group whitespace-nowrap border-t border-slate-800/70 transition-colors ${picked ? "bg-[#1a2440] shadow-[inset_3px_0_0_#7c9cff]" : "hover:bg-white/[0.03]"}`}>
       <td className="py-2.5 px-4">
         <div className="flex items-center gap-3">
           <PlayerPhoto src={r.headshot} name={r.player} size={32} />
@@ -51,13 +57,21 @@ const Row = ({ r }) => {
       <td data-testid={`fga-edge-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${e == null ? "text-slate-600" : e.edge > 0 ? "text-emerald-400" : "text-red-400"}`}>
         {e == null ? "—" : `${e.edge > 0 ? "+" : ""}${(e.edge * 100).toFixed(1)}%`}
       </td>
-      <td className="py-2.5 px-4 text-right">
+      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+        <span className="inline-flex items-center gap-2">
         {r.pp_link && (
           <a data-testid={`fga-pp-link-${slug}`} href={r.pp_link} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-slate-700 text-xs font-semibold text-white hover:bg-white/[0.06] transition-colors">
             PrizePicks <ExternalLink className="h-3 w-3" />
           </a>
         )}
+        {e && tokenOf(r, e.side) && (
+          <button data-testid={`fga-add-${slug}`} onClick={() => onToggle(r)} title={picked ? "Remove from slip" : `Add ${e.side} ${r.line} to slip`}
+            className={`h-6 w-6 inline-flex items-center justify-center rounded-full border transition-[opacity,background-color] ${picked ? "opacity-100 border-[#7c9cff] bg-[#7c9cff] text-slate-950" : "opacity-0 group-hover:opacity-100 focus:opacity-100 border-slate-400 text-white hover:bg-white/10"}`}>
+            {picked ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Plus className="h-3.5 w-3.5" />}
+          </button>
+        )}
+        </span>
       </td>
     </tr>
   );
@@ -77,6 +91,11 @@ export default function PrizePicksFga() {
     .filter((r) => !q || `${r.player} ${r.team} ${r.game}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.edge?.edge ?? -9) - (a.edge?.edge ?? -9) || (a.starts_at || "").localeCompare(b.starts_at || "") || a.game.localeCompare(b.game) || b.line - a.line), [data, q]);
   const withFan = rows.filter((r) => r.fanatics).length;
+  const [picks, setPicks] = useState(() => { try { return JSON.parse(localStorage.getItem("pp-slip") || "[]"); } catch { return []; } });
+  useEffect(() => localStorage.setItem("pp-slip", JSON.stringify(picks)), [picks]);
+  const toggle = (r) => setPicks((ps) => ps.some((p) => p.id === r.id) ? ps.filter((p) => p.id !== r.id)
+    : [...ps.filter((p) => p.player !== r.player), { id: r.id, token: tokenOf(r, r.edge.side), player: r.player, side: r.edge.side, line: r.line, p: r.edge.p }]);
+  const live = picks.map((p) => { const r = rows.find((x) => x.id === p.id); return r?.edge && r.edge.side === p.side ? { ...p, p: r.edge.p, line: r.line } : p; });
 
   return (
     <div className="space-y-6">
@@ -102,8 +121,10 @@ export default function PrizePicksFga() {
 
       {data && !data.configured && <div data-testid="fga-not-configured" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">SportsGameOdds key is missing.</div>}
 
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+      <div className="space-y-3 min-w-0">
       <div className="rounded-xl border border-slate-800 bg-[#181818] overflow-x-auto">
-        <table data-testid="fga-table" className="w-full min-w-[900px]">
+        <table data-testid="fga-table" className="w-full min-w-[860px]">
           <thead>
             <tr className="text-xs text-slate-400">
               <th className="py-3 px-4 text-left font-semibold">Player</th>
@@ -115,7 +136,7 @@ export default function PrizePicksFga() {
               <th className="py-3 px-4 text-right font-semibold" />
             </tr>
           </thead>
-          <tbody>{rows.map((r) => <Row key={r.id} r={r} />)}</tbody>
+          <tbody>{rows.map((r) => <Row key={r.id} r={r} picked={picks.some((p) => p.id === r.id)} onToggle={toggle} />)}</tbody>
         </table>
         {data && !rows.length && <div data-testid="fga-empty" className="py-16 text-center text-sm text-slate-500">No PrizePicks Field Goals Attempted lines right now.</div>}
       </div>
@@ -123,6 +144,9 @@ export default function PrizePicksFga() {
         <p data-testid="fga-no-fanatics" className="text-xs text-slate-500">Fanatics hasn't posted Field Goals Attempted odds for these games yet. They usually appear closer to tip-off.</p>
       )}
       <p className="text-xs text-slate-600">* Fanatics only posted one side, so the % still includes their margin.</p>
+      </div>
+      <PPSlip picks={live} onRemove={(id) => setPicks((ps) => ps.filter((p) => p.id !== id))} onClear={() => setPicks([])} />
+      </div>
     </div>
   );
 }
