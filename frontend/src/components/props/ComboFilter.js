@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Checkbox } from "../ui/checkbox";
+import { BetAmount } from "./BetAmount";
 
 const BOOKS = ["Kalshi"];
 const SPORTS = [["NBA", "/nba.png", true], ["NFL", "/nfl.png", false], ["MLB", "/mlb.png", false]];
@@ -57,6 +58,10 @@ export const ComboFilter = ({ combos, value, onChange, minOdds, maxOdds, setMinO
               <button data-testid="odds-clear-btn" onClick={() => { setMinOdds(""); setMaxOdds(""); }}
                 className="px-2 text-xs text-slate-400 hover:text-white underline underline-offset-2">Clear odds</button>
             )}
+            <div data-testid="bot-settings" className="mt-3 pt-3 border-t border-slate-800">
+              <Heading>Bot Settings</Heading>
+              <BetAmount />
+            </div>
             <div className="mt-3 pt-3 border-t border-slate-800">
             <Heading>Sport</Heading>
             {SPORTS.map(([s, logo, on]) => (

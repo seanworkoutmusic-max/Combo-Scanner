@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { RefreshCw, ExternalLink, Plus, Check, Search } from "lucide-react";
 import { BetButton } from "../components/props/BetButton";
 import { useKalshiBet } from "../lib/useKalshiBet";
-import { BetAmount } from "../components/props/BetAmount";
+import { GamePicker } from "../components/props/GamePicker";
 import { ComboFilter } from "../components/props/ComboFilter";
 import { ScanLoader, ScanReady } from "../components/props/ScanStage";
 import { SlateCards } from "../components/props/ScannerOverview";
@@ -162,6 +162,7 @@ export default function DDScanner({ settings }) {
   const [minOdds, setMinOdds] = useState("");
   const [maxOdds, setMaxOdds] = useState("");
   const [sel, setSel] = useState(["10"]);
+  const [game, setGame] = useState("");
   const [progress, setProgress] = useState(null);
   const selRef = useRef(sel);
   selRef.current = sel;
@@ -218,6 +219,8 @@ export default function DDScanner({ settings }) {
   }, [all, ra, reb, ast, tdPts, live, selKey]);
 
   useEffect(() => { reqId.current++; setData(null); setLoading(false); setProgress(null); setScanning(null); setScannedGames(null); }, [load]);
+  const scan = () => load(game || undefined);
+  const pickGame = (g) => { setGame(g); load(g || undefined); };
 
   const [filling, setFilling] = useState(false);
   const fill = async () => {
@@ -293,6 +296,7 @@ export default function DDScanner({ settings }) {
   const ready = !data && !loading;
   const showLoader = loading && !rows.length;
   const shown = rows.filter((r) => {
+    if (game && r.game.code !== game) return false;
     if (tracked.has(betKey(r.game.code, r.combos[0].legs))) return false;  // tracked plays leave the board
     if (kb.placedPlayers.has(`${r.game.code}|${r.name}`)) return false;  // so does every combo for a player you just bet
     const a = probToAmerican(settings.fees ? Math.min(r.price + 0.07 * r.price * (1 - r.price), 0.999) : r.price);
@@ -316,7 +320,6 @@ export default function DDScanner({ settings }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <BetAmount />
           {data?.players?.length > 0 && (
             <button data-testid="scanner-fill-btn" onClick={fill} disabled={loading || filling}
               title="Pull more sportsbook prices for the plays already on the board"
@@ -324,7 +327,7 @@ export default function DDScanner({ settings }) {
               <RefreshCw className={`h-3.5 w-3.5 ${filling ? "animate-spin" : ""}`} /> {filling ? "Pulling book odds…" : "Load more book odds"}
             </button>
           )}
-          <button data-testid="scanner-refresh-btn" onClick={() => load()} disabled={loading || filling}
+          <button data-testid="scanner-refresh-btn" onClick={scan} disabled={loading || filling}
             className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg border bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh odds
           </button>
@@ -342,6 +345,7 @@ export default function DDScanner({ settings }) {
       </div>
       <div className="flex items-center gap-2 text-sm text-slate-400">
         Filter
+        <GamePicker games={slate} value={game} onChange={pickGame} />
         <ComboFilter combos={COMBOS} value={sel} onChange={setSel} minOdds={minOdds} maxOdds={maxOdds} setMinOdds={setMinOdds} setMaxOdds={setMaxOdds} />
       </div>
         {progress && <span data-testid="all-combos-progress" className="text-xs font-mono text-slate-400">Loaded {progress.done}/{progress.total} {progress.unit}…</span>}
@@ -356,7 +360,7 @@ export default function DDScanner({ settings }) {
       )}
 
       <div className="rounded-xl border border-slate-800 bg-[#181818] overflow-x-auto">
-        {ready ? <ScanReady onScan={() => load()} games={slate?.length} /> : showLoader ? <ScanLoader progress={progress} /> : (<>
+        {ready ? <ScanReady onScan={scan} games={slate?.length} label={game ? `Scan ${game.slice(-6, -3)} @ ${game.slice(-3)}` : null} /> : showLoader ? <ScanLoader progress={progress} /> : (<>
         <div data-testid="scanner-cards" className="md:hidden">
           {shown.map((r) => <MobileCard key={`${r.game.code}-${r.key}`} r={r} format={format} tdPts={tdPts} sgpBooks={sgpBooks} tdBooks={tdBooks}
             tracked={tracked.has(betKey(r.game.code, r.combos[0].legs))} onTrack={onTrack} bet={betProps(r)} />)}

@@ -52,7 +52,7 @@ const ExampleCard = () => (
   </div>
 );
 
-export const ScanReady = ({ onScan, games }) => (
+export const ScanReady = ({ onScan, games, label }) => (
   <div data-testid="scanner-ready" className="relative overflow-hidden px-6 sm:px-10 py-10 sm:py-12 scan-fade-in">
     <div className="relative grid lg:grid-cols-[1fr_minmax(0,400px)] gap-10 items-center">
       <div>
@@ -65,7 +65,7 @@ export const ScanReady = ({ onScan, games }) => (
         </ul>
         <button data-testid="scanner-scan-btn" onClick={onScan}
           className="mt-7 inline-flex items-center gap-2.5 h-12 px-7 rounded-xl border border-[#00D992]/40 bg-[#00D992]/10 text-base font-semibold text-[#00D992] hover:bg-[#00D992]/20 hover:border-[#00D992]/60 hover:-translate-y-0.5 transition-[background-color,border-color,transform]">
-          <Search className="h-4 w-4" strokeWidth={2.5} /> Scan all {games ? `${games} ` : ""}games
+          <Search className="h-4 w-4" strokeWidth={2.5} /> {label || `Scan all ${games ? `${games} ` : ""}games`}
         </button>
       </div>
       <ExampleCard />
