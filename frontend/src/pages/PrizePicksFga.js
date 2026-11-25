@@ -39,7 +39,7 @@ const howTo = (m, stat) => {
   if (!m) return "";
   const base = `FG ${f1(m.fg_pct)} · 3PT ${f1(m.tp_pct)} · 2PT ${f1(m.two_pct)} · ${m.ftm_g} FTM/g · proj 3PM ${m.proj_3pm_used}`;
   return {
-    fieldGoalsAttempted: `(proj pts − ${(m.ft_share * 100).toFixed(0)}% FT pts) ÷ ${m.pps} pts/shot`,
+    fieldGoalsAttempted: `(proj pts − ${m.ftm_g} FTM) ÷ ${m.pps} pts/shot`,
     threePointersAttempted: `proj 3PM ${m.proj_3pm_used} ÷ 3PT ${f1(m.tp_pct)}`,
     fieldGoalsMade: `(proj pts − ${m.ftm_g} FTM − proj 3PM) ÷ 2`,
     twoPointersAttempted: `(proj FGM − proj 3PM) ÷ 2PT ${f1(m.two_pct)}`,
@@ -63,6 +63,7 @@ const Row = ({ r, picked, onToggle, stat }) => {
       <td data-testid={`fga-pp-line-${slug}`} className="py-2.5 px-3 text-right font-mono text-sm font-bold text-white">{r.line}</td>
       <td data-testid={`fga-proj-pts-${slug}`} title={r.proj_books ? `No-vig points line averaged over ${r.proj_books} books` : ""} className="py-2.5 px-3 text-right font-mono text-sm text-slate-300">{r.proj_pts ?? "—"}</td>
       <td data-testid={`fga-proj-3pm-${slug}`} title={r.proj_3pm_books ? `No-vig threes line averaged over ${r.proj_3pm_books} books` : "No sportsbook threes line, season average used"} className="py-2.5 px-3 text-right font-mono text-sm text-slate-300">{r.proj_3pm ?? "—"}</td>
+      <td data-testid={`fga-ftm-${slug}`} title={r.model ? `${r.model.fta_g} FTA/g × ${f1(r.model.ft_pct)} FT%` : ""} className="py-2.5 px-3 text-right font-mono text-sm text-slate-300">{r.model?.ftm_g ?? "—"}</td>
       <td data-testid={`fga-proj-stat-${slug}`} className="py-2.5 px-3 text-right font-mono text-sm font-semibold text-white" title={howTo(r.model, stat)}>
         {r.model?.proj ?? "—"}
       </td>
@@ -116,7 +117,7 @@ export default function PrizePicksFga() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> FGA Props
+            <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> Optimizer
           </h1>
           <div data-testid="fga-stat-tabs" className="flex items-center gap-6 mt-4">
             {STATS.map(([k, l]) => (
@@ -152,6 +153,7 @@ export default function PrizePicksFga() {
               <th className="py-3 px-3 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><img src="/prizepicks.png" alt="" data-testid="fga-pp-head-logo" className="h-4 w-4 object-contain" />PrizePicks</span></th>
               <th className="py-3 px-3 text-right font-semibold">Sportsbook Proj Pts</th>
               <th className="py-3 px-3 text-right font-semibold">Sportsbook Proj 3s</th>
+              <th className="py-3 px-3 text-right font-semibold">FTM/G</th>
               <th className="py-3 px-3 text-right font-semibold">Proj {short}</th>
               <th className="py-3 px-3 text-right font-semibold">Fair</th>
               <th className="py-3 px-3 text-right font-semibold">Edge</th>

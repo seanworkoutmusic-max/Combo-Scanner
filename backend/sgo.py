@@ -147,14 +147,16 @@ def model(row, season, stat="fieldGoalsAttempted"):
     pts, p3m = row.get("proj_pts"), row.get("proj_3pm")
     tp_pct = s["tot_3pm"] / s["tot_3pa"] if s["tot_3pa"] >= 10 else None
     two_pct = (s["tot_fgm"] - s["tot_3pm"]) / (s["tot_fga"] - s["tot_3pa"]) if s["tot_fga"] - s["tot_3pa"] >= 10 else None
-    ftm_g = s["tot_ftm"] / s["gp"]
+    fta_g = s.get("tot_fta", 0) / s["gp"]
+    ft_pct = s["tot_ftm"] / s["tot_fta"] if s.get("tot_fta") else 0
+    ftm_g = fta_g * ft_pct  # free throws made per game = FTA/g x FT%
     if p3m is None:  # no threes line: season makes per game
         p3m = s["tot_3pm"] / s["gp"]
     pps = (2 * s["tot_fgm"] + s["tot_3pm"]) / s["tot_fga"]  # = 2*FG% + 3PA rate*3P%
     ft_share = s["tot_ftm"] / s["tot_pts"] if s["tot_pts"] else 0
     fgm = (pts - ftm_g - p3m) / 2 if pts else None  # 2*FGM + 3PM = points from the field
     if stat == "fieldGoalsAttempted":
-        mu = pts * (1 - ft_share) / pps if pts else None
+        mu = (pts - ftm_g) / pps if pts else None  # points from the field / points per shot
     elif stat == "threePointersAttempted":
         mu = p3m / tp_pct if tp_pct else None
     elif stat == "fieldGoalsMade":
@@ -166,7 +168,7 @@ def model(row, season, stat="fieldGoalsAttempted"):
     over, under = _sides(mu, row["line"])
     return {"proj": round(mu, 1), "proj_3pm_used": round(p3m, 2), "pps": round(pps, 3), "fg_pct": round(s["tot_fgm"] / s["tot_fga"], 3),
             "tp_pct": round(tp_pct, 3) if tp_pct else None, "two_pct": round(two_pct, 3) if two_pct else None,
-            "ftm_g": round(ftm_g, 2), "ft_share": round(ft_share, 3), "over": round(over, 4), "under": round(under, 4)}
+            "ftm_g": round(ftm_g, 2), "fta_g": round(fta_g, 2), "ft_pct": round(ft_pct, 3), "ft_share": round(ft_share, 3), "over": round(over, 4), "under": round(under, 4)}
 
 
 async def _proj(stat):
