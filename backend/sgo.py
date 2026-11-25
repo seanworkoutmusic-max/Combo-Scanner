@@ -1,5 +1,6 @@
 import logging
 import os
+import math
 import time
 from statistics import NormalDist
 
@@ -81,8 +82,32 @@ DFS = {"prizepicks", "underdog", "sleeper", "unknown"}  # flat +100 pick'em site
 N = NormalDist()
 
 
-def _points_proj(events):
-    """playerID -> (projected points, #books): each book's no-vig median, averaged across books."""
+
+
+def _poisson_mean(line, p_over):
+    """Mean of a Poisson count whose P(X > line) equals p_over (threes made are low, skewed counts)."""
+    k = math.floor(line)
+    def over(lam):
+        term = cdf = math.exp(-lam)
+        for i in range(1, k + 1):
+            term *= lam / i
+            cdf += term
+        return 1 - cdf
+    lo, hi = 0.01, 30.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if over(mid) < p_over else (lo, mid)
+    return (lo + hi) / 2
+
+
+# Each book's no-vig line -> projected mean.
+TO_MEAN = {"points": lambda line, p: line + max(4.0, 0.3 * line) * N.inv_cdf(p), "threePointersMade": _poisson_mean}
+STATS = {"fieldGoalsAttempted": "field goals attempted", "threePointersAttempted": "threes attempted",
+         "twoPointersAttempted": "twos attempted", "fieldGoalsMade": "field goals made"}
+
+
+def _consensus(events, stat):
+    """playerID -> (projection, #books): each book's no-vig projection, averaged across books."""
     out = {}
     for e in events:
         for over in e.get("odds", {}).values():
@@ -98,33 +123,63 @@ def _points_proj(events):
                 if not po or not pu:
                     continue
                 line, p = float(v["overUnder"]), po / (po + pu)
-                sd = max(4.0, 0.3 * line)  # rough game-to-game points spread
-                meds.append(line + sd * N.inv_cdf(min(max(p, 0.02), 0.98)))
+                meds.append(max(0.0, TO_MEAN[stat](line, min(max(p, 0.02), 0.98))))
             if meds:
                 out[over.get("playerID")] = (round(sum(meds) / len(meds), 2), len(meds))
     return out
 
 
-def model(row, season):
-    """Project FGA from the points line and season shooting: (proj pts - FT pts) / points per shot."""
-    pp = row.get("proj_pts")
-    if not pp or not season or season.get("tot_fga", 0) < 20:
-        return None
-    pps = (2 * season["tot_fgm"] + season["tot_3pm"]) / season["tot_fga"]  # = 2*FG% + 3PA rate*3P%
-    ft_share = season["tot_ftm"] / season["tot_pts"] if season["tot_pts"] else 0
-    fga = pp * (1 - ft_share) / pps
-    sd = max(1.5, 1.25 * fga ** 0.5)  # attempts vary a bit more than Poisson
-    L = row["line"]
+def _sides(mu, L):
+    sd = max(1.0, 1.25 * mu ** 0.5)  # counts vary a bit more than Poisson
     if L == int(L):  # whole-number line: landing on it is a push
-        over, under = 1 - N.cdf((L + 0.5 - fga) / sd), N.cdf((L - 0.5 - fga) / sd)
+        over, under = 1 - N.cdf((L + 0.5 - mu) / sd), N.cdf((L - 0.5 - mu) / sd)
         tot = over + under
-        over, under = over / tot, under / tot
-    else:
-        over = 1 - N.cdf((L - fga) / sd)
-        under = 1 - over
-    return {"fga": round(fga, 1), "pps": round(pps, 3), "fg_pct": round(season["tot_fgm"] / season["tot_fga"], 3),
-            "tp_pct": round(season["tot_3pm"] / season["tot_3pa"], 3) if season["tot_3pa"] else None,
-            "ft_share": round(ft_share, 3), "season_fga": season.get("fga"), "over": round(over, 4), "under": round(under, 4)}
+        return over / tot, under / tot
+    over = 1 - N.cdf((L - mu) / sd)
+    return over, 1 - over
+
+
+def model(row, season, stat="fieldGoalsAttempted"):
+    """Project the shot stat from sportsbook points/threes lines and season shooting."""
+    s = season
+    if not s or s.get("tot_fga", 0) < 20 or not s.get("gp"):
+        return None
+    pts, p3m = row.get("proj_pts"), row.get("proj_3pm")
+    tp_pct = s["tot_3pm"] / s["tot_3pa"] if s["tot_3pa"] >= 10 else None
+    two_pct = (s["tot_fgm"] - s["tot_3pm"]) / (s["tot_fga"] - s["tot_3pa"]) if s["tot_fga"] - s["tot_3pa"] >= 10 else None
+    ftm_g = s["tot_ftm"] / s["gp"]
+    if p3m is None:  # no threes line: season makes per game
+        p3m = s["tot_3pm"] / s["gp"]
+    pps = (2 * s["tot_fgm"] + s["tot_3pm"]) / s["tot_fga"]  # = 2*FG% + 3PA rate*3P%
+    ft_share = s["tot_ftm"] / s["tot_pts"] if s["tot_pts"] else 0
+    fgm = (pts - ftm_g - p3m) / 2 if pts else None  # 2*FGM + 3PM = points from the field
+    if stat == "fieldGoalsAttempted":
+        mu = pts * (1 - ft_share) / pps if pts else None
+    elif stat == "threePointersAttempted":
+        mu = p3m / tp_pct if tp_pct else None
+    elif stat == "fieldGoalsMade":
+        mu = fgm
+    else:  # twos attempted = (FGM - 3PM) / 2P%
+        mu = (fgm - p3m) / two_pct if fgm is not None and two_pct else None
+    if mu is None or mu <= 0:
+        return None
+    over, under = _sides(mu, row["line"])
+    return {"proj": round(mu, 1), "proj_3pm_used": round(p3m, 2), "pps": round(pps, 3), "fg_pct": round(s["tot_fgm"] / s["tot_fga"], 3),
+            "tp_pct": round(tp_pct, 3) if tp_pct else None, "two_pct": round(two_pct, 3) if two_pct else None,
+            "ftm_g": round(ftm_g, 2), "ft_share": round(ft_share, 3), "over": round(over, 4), "under": round(under, 4)}
+
+
+async def _proj(stat):
+    hit = _cache.get(("proj", stat))
+    if hit and time.time() - hit["t"] < 120:
+        return hit["data"]
+    try:
+        data = _consensus(await _events(stat, books=None), stat)
+    except httpx.HTTPError as e:
+        logger.warning("SportsGameOdds %s lines failed: %s", stat, e)
+        return (hit or {}).get("data", {})
+    _cache[("proj", stat)] = {"t": time.time(), "data": data}
+    return data
 
 
 async def board(stat="fieldGoalsAttempted"):
@@ -132,13 +187,11 @@ async def board(stat="fieldGoalsAttempted"):
     if hit and time.time() - hit["t"] < 120:
         return hit["data"]
     rows = _rows(await _events(stat))
-    try:
-        proj = _points_proj(await _events("points", books=None))
-    except httpx.HTTPError as e:
-        logger.warning("SportsGameOdds points lines failed: %s", e)
-        proj = {}
+    pts, threes = await _proj("points"), await _proj("threePointersMade")
     for r in rows:
-        r["proj_pts"], r["proj_books"] = proj.get(r.pop("player_id"), (None, 0))
+        pid = r.pop("player_id")
+        r["proj_pts"], r["proj_books"] = pts.get(pid, (None, 0))
+        r["proj_3pm"], r["proj_3pm_books"] = threes.get(pid, (None, 0))
     data = {"rows": rows, "updated_at": time.time()}
     _cache[stat] = {"t": time.time(), "data": data}
     return data

@@ -515,20 +515,24 @@ async def props_sgp(req: SlipReq):
     return {"prices": prices, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
-@api_router.get("/prizepicks/fga")
-async def prizepicks_fga():
-    """PrizePicks Field Goals Attempted lines next to Fanatics odds (SportsGameOdds)."""
+@api_router.get("/prizepicks/{stat}")
+async def prizepicks_shots(stat: str):
+    """PrizePicks shot-volume lines (FGA, 3PA, 2PA, FGM) with sportsbook-driven projections (SportsGameOdds)."""
+    stat = {"fga": "fieldGoalsAttempted"}.get(stat, stat)
+    if stat not in sgo.STATS:
+        raise HTTPException(404, "Unknown stat")
     if not sgo.configured():
         return {"configured": False, "rows": []}
     try:
-        d = await sgo.board()
+        d = await sgo.board(stat)
     except httpx.HTTPError as e:
         raise HTTPException(502, f"SportsGameOdds unavailable: {e}")
     photos = await espn.headshots()
     season = {s["key"]: s for s in (await espn.season_averages())["rows"]}
     rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot"),
-             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])))} for r in d["rows"]]
-    return {"configured": True, "rows": rows, "updated_at": datetime.fromtimestamp(d["updated_at"], timezone.utc).isoformat()}
+             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])), stat)} for r in d["rows"]]
+    return {"configured": True, "stat": stat, "label": sgo.STATS[stat], "rows": rows,
+            "updated_at": datetime.fromtimestamp(d["updated_at"], timezone.utc).isoformat()}
 
 
 @app.on_event("startup")
