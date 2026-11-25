@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ExternalLink, RefreshCw, Target } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { getPrizePicksFga, errMsg } from "../lib/api";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { TeamLogo } from "../components/props/TeamLogo";
@@ -26,7 +26,7 @@ const modelEdge = (m) => {
 };
 
 const Row = ({ r }) => {
-  const f = r.fanatics, e = r.edge;
+  const e = r.edge;
   const slug = r.id.replace(/[^a-zA-Z0-9]/g, "-");
   return (
     <tr data-testid={`fga-row-${slug}`} className="border-t border-slate-800/70 hover:bg-white/[0.03] transition-colors">
@@ -46,9 +46,6 @@ const Row = ({ r }) => {
         {r.model?.fga ?? "—"}
         {r.model && <div className="text-[10px] font-normal text-slate-500">{r.model.pps} pts/shot</div>}
       </td>
-      <td data-testid={`fga-fan-line-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm ${f && !f.same_line ? "text-amber-300" : "text-slate-300"}`}>{f?.line ?? "—"}</td>
-      <td data-testid={`fga-fan-over-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm text-slate-200">{f?.over ?? "—"}</td>
-      <td data-testid={`fga-fan-under-${slug}`} className="py-2.5 px-4 text-right font-mono text-sm text-slate-200">{f?.under ?? "—"}</td>
       <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{e ? `${e.side} ${pct(e.p)}${e.oneWay ? "*" : ""}` : "—"}
         {e?.model && <div data-testid={`fga-model-tag-${slug}`} className="text-[10px] uppercase tracking-wider text-sky-400">model</div>}</td>
       <td data-testid={`fga-edge-${slug}`} className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${e == null ? "text-slate-600" : e.edge > 0 ? "text-emerald-400" : "text-red-400"}`}>
@@ -86,7 +83,7 @@ export default function PrizePicksFga() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            <Target className="h-8 w-8 text-white" /> FGA Props
+            <img src="/prizepicks.png" alt="" data-testid="fga-title-logo" className="h-8 w-8 object-contain" /> FGA Props
           </h1>
           <p className="text-sm text-slate-400 mt-1">PrizePicks Field Goals Attempted lines vs Fanatics odds. With no Fanatics line, a model projects FGA from the books' average points line ÷ season points per shot (FG% & 3PT%, minus free-throw points). Edge = win chance on the best side − PrizePicks' 54.25% break-even.</p>
           <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
@@ -106,16 +103,13 @@ export default function PrizePicksFga() {
       {data && !data.configured && <div data-testid="fga-not-configured" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">SportsGameOdds key is missing.</div>}
 
       <div className="rounded-xl border border-slate-800 bg-[#181818] overflow-x-auto">
-        <table data-testid="fga-table" className="w-full min-w-[1120px]">
+        <table data-testid="fga-table" className="w-full min-w-[900px]">
           <thead>
             <tr className="text-xs text-slate-400">
               <th className="py-3 px-4 text-left font-semibold">Player</th>
-              <th className="py-3 px-4 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><img src="/prizepicks.png" alt="" className="h-4 w-4 rounded-[3px]" onError={(e) => { e.currentTarget.style.display = "none"; }} />PrizePicks</span></th>
+              <th className="py-3 px-4 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><img src="/prizepicks.png" alt="" data-testid="fga-pp-head-logo" className="h-4 w-4 object-contain" />PrizePicks</span></th>
               <th className="py-3 px-4 text-right font-semibold">Proj PTS</th>
               <th className="py-3 px-4 text-right font-semibold">Proj FGA</th>
-              <th className="py-3 px-4 text-right font-semibold">Fanatics line</th>
-              <th className="py-3 px-4 text-right font-semibold">Over</th>
-              <th className="py-3 px-4 text-right font-semibold">Under</th>
               <th className="py-3 px-4 text-right font-semibold">Fair</th>
               <th className="py-3 px-4 text-right font-semibold">Edge</th>
               <th className="py-3 px-4 text-right font-semibold" />
@@ -128,7 +122,7 @@ export default function PrizePicksFga() {
       {data && rows.length > 0 && !withFan && (
         <p data-testid="fga-no-fanatics" className="text-xs text-slate-500">Fanatics hasn't posted Field Goals Attempted odds for these games yet. They usually appear closer to tip-off.</p>
       )}
-      <p className="text-xs text-slate-600">* Fanatics only posted one side, so the % still includes their margin. Amber Fanatics line = different line than PrizePicks (no edge shown).</p>
+      <p className="text-xs text-slate-600">* Fanatics only posted one side, so the % still includes their margin.</p>
     </div>
   );
 }
