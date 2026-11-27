@@ -1,0 +1,6 @@
+{
+  "name": "fantasy-rankings",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}

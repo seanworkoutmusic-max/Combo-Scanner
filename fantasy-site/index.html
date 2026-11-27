@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Football Rankings</title>
+<style>
+  :root { --bg:#1a1613; --card:#1c1815; --pts:#26201c; --line:#3b342e; --row:#2e2823; --muted:#a69c93; --dim:#9c928a; --soft:#d6cfc9; --orange:#f97316; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#fff; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:880px; padding:32px 24px 48px; }
+  h1 { font-size:28px; font-weight:700; letter-spacing:-0.01em; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:15px; margin:0 0 4px; }
+  .updated { color:var(--orange); font-size:14px; font-weight:600; margin:0; min-height:20px; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin:22px 0 18px; }
+  .tabs { display:flex; align-items:center; font-size:15px; }
+  .tabs button { background:none; border:0; color:var(--dim); font:inherit; cursor:pointer; padding:0; }
+  .tabs button:hover, .tabs button.on { color:#fff; }
+  .tabs button.on { font-weight:700; }
+  .tabs .sep { width:1px; height:16px; background:var(--line); margin:0 12px; }
+  .controls { display:flex; gap:12px; }
+  .search { position:relative; }
+  .search svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); }
+  input, select { height:40px; border:1px solid var(--line); border-radius:8px; background:transparent; color:#fff; font:inherit; font-size:14px; }
+  input { width:210px; padding:0 12px 0 40px; }
+  input::placeholder { color:#8a8079; }
+  select { appearance:none; padding:0 36px 0 14px; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239c928a' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+  select option { background:var(--card); }
+  input:focus, select:focus { outline:none; border-color:#6b5f55; }
+  .meta { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--muted); margin-bottom:12px; }
+  .meta button { background:none; border:0; color:var(--muted); font:inherit; cursor:pointer; }
+  .meta button:hover { color:#fff; }
+  .card { border:1px solid var(--line); border-radius:12px; background:var(--card); overflow-x:auto; }
+  table { width:100%; min-width:640px; border-collapse:collapse; font-size:15px; }
+  thead .groups th { font-size:11px; letter-spacing:0.14em; color:var(--dim); font-weight:600; padding:10px 0; border-bottom:1px solid var(--line); }
+  thead .cols th { font-size:13px; color:var(--soft); font-weight:600; padding:12px 16px; text-align:right; white-space:nowrap; }
+  thead .cols th.l { text-align:left; }
+  .bl { border-left:1px solid var(--line); }
+  .ptscol { background:var(--pts); }
+  th.ptscol span { text-decoration:underline; text-underline-offset:4px; }
+  tbody tr { border-top:1px solid var(--row); }
+  tbody tr.tier { border-top:2px solid #fff; }
+  td { padding:12px 16px; text-align:right; font-weight:600; }
+  td.rank { position:relative; text-align:left; padding:16px 8px 16px 16px; width:56px; }
+  td.pts { color:var(--soft); font-weight:400; }
+  td.pos { text-align:left; color:var(--muted); font-size:13px; font-weight:400; }
+  .pill { position:absolute; top:-9px; left:0; background:#fff; color:#000; font-size:10px; font-weight:700; letter-spacing:0.06em; line-height:16px; padding:0 6px; border-radius:2px; }
+  .player { display:flex; align-items:center; gap:12px; text-align:left; }
+  .photo { width:36px; height:36px; border-radius:50%; overflow:hidden; border:1px solid #334155; background:linear-gradient(#1e293b,#020617); display:grid; place-items:center; flex-shrink:0; font-size:12px; color:#94a3b8; font-family:ui-monospace,monospace; }
+  .photo img { width:100%; height:100%; object-fit:cover; object-position:top; transform:scale(1.35) translateY(12%); }
+  .pname { font-weight:600; white-space:nowrap; line-height:1.25; }
+  .pmatch { color:var(--muted); font-size:13px; font-weight:400; white-space:nowrap; }
+  .empty { padding:64px 16px; text-align:center; color:var(--muted); font-size:14px; }
+  .note { color:#8a8079; font-size:12px; line-height:1.6; margin-top:14px; }
+  @media (max-width:640px) { .wrap { padding:24px 16px; } input { width:150px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Fantasy Football Rankings</h1>
+  <p class="sub">Projections built from live sportsbook player props · Yahoo default scoring</p>
+  <p class="updated" id="updated"></p>
+
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="controls">
+      <div class="search">
+        <svg width="16" height="16" fill="none" stroke="#9c928a" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="m14 14-3.5-3.5"/></svg>
+        <input id="q" placeholder="Search players" autocomplete="off">
+      </div>
+      <select id="scoring">
+        <option value="1">PPR</option>
+        <option value="0.5">Half PPR</option>
+        <option value="0">Standard</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="meta"><span id="books"></span><button id="refresh">↻ Refresh</button></div>
+  <div class="card" id="board"><div class="empty">Loading sportsbook projections…</div></div>
+  <p class="note">Each stat is the average of every book's main line, adjusted by which side the book favors (vig removed). TDs are rushing + receiving from anytime-TD odds.
+    Kickers use kicking-points props plus an average bonus for 40+ yard field goals. Fumbles aren't projected.</p>
+</div>
+
+<script>
+const K_BONUS = 1.12;
+const POS = ["QB", "RB", "WR", "TE", "FLEX", "K"];
+const COLS = {
+  QB: [["PASSING", [["pass_yds", "Pass Yds", 1], ["pass_td", "Pass TDs", 1], ["int", "INTs", 1]]], ["RUSHING", [["rush_yds", "Rush Yds", 1]]], ["", [["td", "TDs", 2]]]],
+  RB: [["RUSHING", [["rush_yds", "Rush Yds", 1]]], ["RECEIVING", [["rec", "Rec", 1], ["rec_yds", "Rec Yds", 1]]], ["", [["td", "TDs", 2]]]],
+  WR: [["RECEIVING", [["rec", "Rec", 1], ["rec_yds", "Rec Yds", 1]]], ["RUSHING", [["rush_yds", "Rush Yds", 1]]], ["", [["td", "TDs", 2]]]],
+  K: [["KICKING", [["kp", "Kicking Pts", 1]]]],
+};
+COLS.TE = COLS.WR; COLS.FLEX = COLS.RB;
+
+const state = { data: null, err: null, pos: new URLSearchParams(location.search).get("pos")?.toUpperCase() || "QB", q: "", rec: 1 };
+if (!POS.includes(state.pos)) state.pos = "QB";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (v, d) => (v == null ? "—" : v.toFixed(d));
+const fpts = (s, pos, rec) => pos === "K" ? (s.kp || 0) * K_BONUS
+  : (s.pass_yds || 0) * 0.04 + (s.pass_td || 0) * 4 - (s.int || 0) + (s.rush_yds || 0) * 0.1 + (s.rec_yds || 0) * 0.1 + (s.td || 0) * 6 + (s.rec || 0) * rec;
+const initials = (n) => n.split(" ").map((w) => w[0]).slice(0, 2).join("");
+
+function updatedLabel(iso) {
+  const d = new Date(iso);
+  return `Updated: ${d.getMonth() + 1}/${d.getDate()} ${d.toLocaleDateString("en-US", { weekday: "long" })} ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = POS.map((p, i) =>
+    `${i ? '<span class="sep"></span>' : ""}<button data-pos="${p}" class="${p === state.pos ? "on" : ""}">${p}</button>`).join("");
+}
+
+function rows() {
+  const all = (state.data?.players || [])
+    .filter((p) => (state.pos === "FLEX" ? ["RB", "WR", "TE"].includes(p.pos) : p.pos === state.pos))
+    .map((p) => ({ ...p, pts: fpts(p.stats, p.pos, state.rec) }))
+    .sort((a, b) => b.pts - a.pts);
+  let tier = 1;
+  all.forEach((p, i) => {
+    p.rank = i + 1;
+    if (i > 0 && all[i - 1].pts - p.pts >= Math.max(0.6, all[0].pts * 0.035)) tier += 1;
+    p.tier = tier;
+    p.newTier = i === 0 || all[i - 1].tier !== tier;
+  });
+  const q = state.q.trim().toLowerCase();
+  return q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all;
+}
+
+function renderBoard() {
+  const el = document.getElementById("board");
+  const d = state.data;
+  if (state.err) return (el.innerHTML = `<div class="empty">${esc(state.err)}</div>`);
+  if (!d) return (el.innerHTML = '<div class="empty">Loading sportsbook projections…</div>');
+  if (!d.configured) return (el.innerHTML = '<div class="empty">Add your ODDSBLAZE_API_KEY in the Vercel project settings, then redeploy.</div>');
+  if (d.key_rejected) return (el.innerHTML = '<div class="empty">The odds feed rejected the API key. Check ODDSBLAZE_API_KEY in the Vercel settings.</div>');
+  const list = rows();
+  if (!list.length) return (el.innerHTML = `<div class="empty">${state.q ? "No players match that search." : `No ${state.pos} lines posted yet. Books usually post player props a few days before kickoff.`}</div>`);
+  const groups = COLS[state.pos], flat = groups.flatMap(([, cs]) => cs), firsts = new Set(groups.map(([, cs]) => cs[0][0]));
+  const flex = state.pos === "FLEX", showTiers = !state.q;
+  el.innerHTML = `<table>
+    <thead>
+      <tr class="groups"><th colspan="${flex ? 4 : 3}"></th>${groups.map(([g, cs]) => `<th colspan="${cs.length}" class="bl">${g}</th>`).join("")}</tr>
+      <tr class="cols"><th class="l" style="padding-left:16px;width:56px">#</th><th class="l" style="padding-left:8px">Player</th>${flex ? '<th class="l">Pos</th>' : ""}
+        <th class="ptscol bl"><span>Pts</span></th>${flat.map(([k, l]) => `<th class="${firsts.has(k) ? "bl" : ""}">${l}</th>`).join("")}</tr>
+    </thead>
+    <tbody>${list.map((p) => `
+      <tr class="${p.newTier && showTiers ? "tier" : ""}">
+        <td class="rank">${p.newTier && showTiers ? `<span class="pill">TIER ${p.tier}</span>` : ""}${p.rank}</td>
+        <td style="padding-left:8px"><div class="player">
+          <div class="photo">${p.headshot ? `<img src="${esc(p.headshot)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(initials(p.name))}'))">` : esc(initials(p.name))}</div>
+          <div><div class="pname">${esc(p.name)}</div><div class="pmatch">${p.team ? `${esc(p.team)} ${p.home ? "vs" : "@"} ${esc(p.opp)}` : esc(p.pos)}</div></div>
+        </div></td>
+        ${flex ? `<td class="pos">${esc(p.pos)}</td>` : ""}
+        <td class="ptscol pts bl">${p.pts.toFixed(1)}</td>
+        ${flat.map(([k, , dp]) => `<td class="${firsts.has(k) ? "bl" : ""}">${fmt(p.stats[k], dp)}</td>`).join("")}
+      </tr>`).join("")}
+    </tbody></table>`;
+}
+
+function render() {
+  const d = state.data;
+  document.getElementById("title").textContent = `${d?.week ? `Week ${d.week} ` : ""}Fantasy Football Rankings`;
+  document.getElementById("updated").textContent = d?.updated_at ? updatedLabel(d.updated_at) : "";
+  document.getElementById("books").textContent = d?.books?.length ? `Lines from ${d.books.join(", ")}` : "";
+  renderTabs();
+  renderBoard();
+}
+
+async function load() {
+  const btn = document.getElementById("refresh");
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/rankings");
+    if (!r.ok) throw new Error(`Couldn't load projections (${r.status}). Try Refresh in a minute.`);
+    state.data = await r.json();
+    state.err = null;
+  } catch (e) {
+    state.err = e.message;
+  }
+  btn.disabled = false;
+  render();
+}
+
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const p = e.target.dataset?.pos;
+  if (!p) return;
+  state.pos = p;
+  history.replaceState(null, "", p === "QB" ? location.pathname : `?pos=${p.toLowerCase()}`);
+  render();
+});
+document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; renderBoard(); });
+document.getElementById("scoring").addEventListener("change", (e) => { state.rec = Number(e.target.value); renderBoard(); });
+document.getElementById("refresh").addEventListener("click", load);
+render();
+load();
+</script>
+</body>
+</html>
