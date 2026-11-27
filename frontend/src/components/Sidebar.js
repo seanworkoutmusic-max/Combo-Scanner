@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, Crosshair, Users, Layers, Search, TrendingUp, Zap } from "lucide-react";
+import { BookOpen, ClipboardList, Crosshair, Users, Layers, Search, TrendingUp, Trophy, Zap } from "lucide-react";
 import { HowItWorks } from "./HowItWorks";
 
 const TABS = [
@@ -8,6 +8,7 @@ const TABS = [
   { id: "live", label: "In-Game Tracker", testid: "nav-tab-live", icon: Crosshair },
   { id: "bets", label: "Bet Tracker", testid: "nav-tab-bets", icon: ClipboardList },
   { id: "results", label: "Performance", testid: "nav-tab-results", icon: TrendingUp },
+  { id: "fantasy", label: "Fantasy Rankings", testid: "nav-tab-fantasy", icon: Trophy },
 ];
 const INJURIES = { id: "injuries", label: "Injuries", testid: "nav-tab-injuries", icon: Users };
 

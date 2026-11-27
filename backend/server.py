@@ -26,6 +26,7 @@ import outliers  # noqa: E402
 import injuries  # noqa: E402
 import bets  # noqa: E402
 import nhl  # noqa: E402
+import fantasy  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -287,6 +288,15 @@ async def injuries_lines(req: LineupReq):
             c.pop(k, None)
     return {"game": g["code"], "combos": combos, "sgp_pending": oddsblaze.status.get("sgp_pending", 0),
             "updated_at": datetime.now(timezone.utc).isoformat()}
+
+
+@api_router.get("/fantasy/rankings")
+async def fantasy_rankings():
+    """Weekly NFL fantasy projections from sportsbook player props (Yahoo default scoring; points recomputed in the browser for PPR/half/std)."""
+    try:
+        return await fantasy.rankings()
+    except httpx.HTTPError as e:
+        raise HTTPException(424, f"Odds feed unavailable: {e}")
 
 
 @api_router.get("/outliers")

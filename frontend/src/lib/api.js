@@ -2,6 +2,7 @@ import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+export const getFantasyRankings = () => axios.get(`${API}/fantasy/rankings`).then((r) => r.data);
 export const getStatus = () => axios.get(`${API}/status`).then((r) => r.data);
 export const getGames = () => axios.get(`${API}/games`).then((r) => r.data);
 export const getScan = (game, books) =>
