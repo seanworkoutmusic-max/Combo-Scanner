@@ -3,6 +3,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from pymongo.errors import DuplicateKeyError
+
 import espn
 import kalshi
 import sgo
@@ -42,7 +44,10 @@ async def track(db, stat, rows):
         doc = {"key": f"{r['event_id']}|{r['id']}", "stat": stat, "label": sgo.STATS[stat], "player": r["player"], "team": r["team"],
                "game": r["game"], "starts_at": r["starts_at"], "line": r["line"], **b, "proj": (r.get("model") or {}).get("proj"),
                "headshot": r.get("headshot"), "status": "pending", "actual": None, "tracked_at": datetime.now(timezone.utc).isoformat()}
-        await db.pp_tracked.update_one({"key": doc["key"]}, {"$setOnInsert": doc}, upsert=True)
+        try:
+            await db.pp_tracked.update_one({"key": doc["key"]}, {"$setOnInsert": doc}, upsert=True)
+        except DuplicateKeyError:  # another writer locked it first
+            pass
 
 
 async def grade(db):
@@ -65,6 +70,8 @@ async def grade(db):
             continue
         key = kalshi.norm_name(p["player"])
         if key not in box["players"]:
+            if p["starts_at"] < (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat():  # never matched a box score
+                await db.pp_tracked.update_one({"key": p["key"]}, {"$set": {"status": "void", "graded_at": datetime.now(timezone.utc).isoformat()}})
             continue
         st = box["players"][key]
         if st is None:
@@ -91,6 +98,7 @@ async def summary(db, stat=None):
 
 async def loop(db, rows_for):
     """Every 10 minutes: record new 10%+ plays across all stats, then grade finished games."""
+    await db.pp_tracked.create_index("key", unique=True)
     await asyncio.sleep(30)
     while True:
         if sgo.configured():

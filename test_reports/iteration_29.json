@@ -1,0 +1,26 @@
+{
+  "summary": "Tested the PrizePicks Optimizer performance tracker end to end (backend and frontend). Backend: 5/5 pytest pass. GET /api/prizepicks/tracker has the right shape (summary, by_stat with 4 stats, by_side, picks, min_edge=0.1). Every pick has edge >= 0.10, a valid status and no _id. The status counts add up to the number of picks, and the ?stat filter works. /api/prizepicks/fga and /threePointersAttempted return 200; the tracker route is not captured by /{stat}; a bogus stat returns 404. Calling the board again created no duplicate keys and did not change line/edge/p/side/tracked_at on any existing pick. Pending went from 31 to 33, so auto-tracking is working. The 3PA board shows exactly 8 rows at 10%+ edge, matching the 8 open 3PA tracked picks. Grading: a TEST doc (Bobby Portis FGA Over 4.5, MIA @ CLE 2026-11-29) was graded 'won' with actual=5 by pp_tracker.grade(db), showed up in the tracker summary, and was then deleted. Frontend: the Tracker tab (fga-view-tracker) hides the board, slip, search and side toggle and shows all 4 cards, both split tables, the table with 33 rows, and the 6 filters (won/lost/push/void show the ppt-empty state). Clicking fga-stat-3pa or fga-stat-fga goes back to the board, and adding a pick to the slip still works. The mobile 390px layout looks fine.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "pp_tracker.track", "issue": "pp_tracked has no unique index on 'key'. A concurrent upsert from the background loop and a GET /prizepicks/{stat} could in theory insert a duplicate. 30 concurrent upserts produced no duplicate in testing, but a unique index is the safe guarantee."},
+      {"endpoint": "pp_tracker.grade", "issue": "If the player's name doesn't match any key in the ESPN box score (name mismatch or roster change), the pick stays 'pending' forever. There is no fallback, such as voiding it after the game has been final for N hours."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_pp_tracker_api.py", "/app/test_reports/pytest/pp_tracker.xml"],
+  "action_items": [
+    "Optional: await db.pp_tracked.create_index('key', unique=True) at startup",
+    "Optional: in grade(), mark a pick void (or flag it) when the game is final but the player can't be found in the box score"
+  ],
+  "critical_code_review_comments": [
+    "track() runs one update_one per row; bulk_write with UpdateOne(upsert) would cut the number of round trips",
+    "summary() loads up to 5000 picks with no pagination; fine for now, but it will grow over the season"
+  ],
+  "updated_files": ["/app/backend/tests/test_pp_tracker_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created the temporary TEST|bobby-portis-fga and TEST|race-check docs in pp_tracked; both were deleted. Real pending picks were not modified (none had started more than 2h before the grade() call).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: pytest tests/test_pp_tracker_api.py -n0. Mongo is mongodb://localhost:27017/test_database, collection pp_tracked. At test time there were 33 pending picks for the Nov 30 slate. Side toggle (Overs/Unders) forces the side shown on every row; it does not filter rows."
+}
