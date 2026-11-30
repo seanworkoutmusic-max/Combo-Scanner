@@ -30,6 +30,7 @@ import auth  # noqa: E402
 import kalshi_link  # noqa: E402
 import sgo  # noqa: E402
 import pp_tracker  # noqa: E402
+import bestbook  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -519,8 +520,16 @@ async def pp_rows(stat):
     d = await sgo.board(stat)
     photos = await espn.headshots()
     season = {s["key"]: s for s in (await espn.season_averages())["rows"]}
+    fan = {}
+    if stat == "fieldGoalsMade" and bestbook.configured():  # Fanatics FGM odds come from Bestbook
+        try:
+            fan = await bestbook.fanatics_lines("player_field_goals")
+        except httpx.HTTPError as e:
+            logger.warning("Bestbook unavailable: %s", e)
     rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot"),
-             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])), stat)} for r in d["rows"]]
+             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])), stat),
+             "fanatics": (r["fanatics"] if (r.get("fanatics") or {}).get("same_line") else None) or bestbook.fanatics_for(fan, r["player"], r["line"]) or r.get("fanatics")}
+            for r in d["rows"]]
     return rows, d["updated_at"]
 
 

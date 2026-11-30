@@ -17,7 +17,7 @@ const edgeOf = (f, m, only) => {
   let sides, extra;
   if (f?.same_line) {
     sides = [["Over", f.fair_over ?? prob(f.over)], ["Under", f.fair_over != null ? 1 - f.fair_over : prob(f.under)]];
-    extra = { oneWay: f.fair_over == null };
+    extra = { oneWay: f.fair_over == null || f.one_way, fanatics: true };
   } else if (m) {
     sides = [["Over", m.over], ["Under", m.under]];
     extra = { model: true };
@@ -186,7 +186,7 @@ export default function PrizePicksFga() {
       {data && rows.length > 0 && !withFan && (
         <p data-testid="fga-no-fanatics" className="text-xs text-slate-500">Fanatics hasn't posted {label} odds for these games yet. They usually appear closer to tip-off.</p>
       )}
-      <p className="text-xs text-slate-600">* Fanatics only posted one side, so the % still includes their margin.</p>
+      <p className="text-xs text-slate-600">* Fanatics only posts the Over on these lines, so an assumed 7% margin is removed. Fair uses Fanatics odds whenever Fanatics has the exact PrizePicks line (FGM via Bestbook), otherwise the model.</p>
       </div>
       <PPSlip picks={live} onRemove={(id) => setPicks((ps) => ps.filter((p) => p.id !== id))} onClear={() => setPicks([])} />
       </div>
