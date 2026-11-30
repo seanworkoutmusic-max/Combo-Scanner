@@ -212,6 +212,23 @@ export default function DDScanner({ settings }) {
     };
     const queue = [...jobs];
     await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, async () => { while (queue.length) await run(queue.shift()); }));
+    // Keep pricing combos DraftKings hadn't answered yet, so every game fills in (no manual "Load more").
+    let players = acc?.players || [];
+    const priced = (p) => Object.keys(p.sgp || {}).length > 0;
+    for (let round = 0; round < 30 && id === reqId.current; round++) {
+      const idx = players.map((p, i) => (priced(p) ? -1 : i)).filter((i) => i >= 0);
+      if (!idx.length) break;
+      setProgress({ done: players.length - idx.length, total: players.length, unit: "combos (DraftKings)" });
+      let r;
+      try {
+        r = await fillScannerSgp({ live, items: idx.map((i) => ({ code: players[i].game.code, player: players[i].key, legs: players[i].combos[0].legs.map((l) => ({ market: l.market, threshold: l.threshold })) })) });
+      } catch { break; }
+      if (id !== reqId.current) return;
+      const got = new Map(idx.map((i, j) => [i, r.sgp[j] || {}]));
+      players = players.map((p, i) => (got.has(i) ? { ...p, sgp: { ...(p.sgp || {}), ...got.get(i) } } : p));
+      setData((d) => d && ({ ...d, books: { ...d.books, sgp_pending: r.pending }, players }));
+      if (!r.pending && ![...got.values()].some((x) => Object.keys(x).length)) break;  // the rest aren't offered by DraftKings
+    }
     if (id === reqId.current) {
       if (!acc) setData({ players: [], games: codes.length, updated_at: new Date().toISOString() });
       setLoading(false); setProgress(null); setScanning(null);

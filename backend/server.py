@@ -370,12 +370,8 @@ async def scanner_board(td_pts: Optional[int] = Query(None, ge=5, le=40), ra: Op
     quotes = {id(c): asyncio.create_task(_quote(c)) for _, _, c, _ in todo}  # Kalshi quotes run alongside SGP pricing
     sgps = await oddsblaze.sgp_prices([(g["code"][-6:-3], g["code"][-3:], [(p["key"], l["market"], l["threshold"]) for l in c["legs"]])
                                        for g, p, c, _ in todo], books=SCANNER_BOOKS, timeout=max(8, min(25, 40 - (time.monotonic() - t0))), live=live)
-    todo = [(g, p, c, odds, s) for (g, p, c, odds), s in zip(todo, sgps)
-            if s or (odds and td_book and c["legs"][0]["threshold"] == 10)]
-    keep = {id(c) for _, _, c, _, _ in todo}
-    for k, t in quotes.items():
-        if k not in keep:
-            t.cancel()
+    # Keep combos still waiting on a DraftKings price; the board fills them in afterwards via /scanner/sgp-fill.
+    todo = [(g, p, c, odds, s) for (g, p, c, odds), s in zip(todo, sgps)]
     tasks = [quotes[id(c)] for _, _, c, _, _ in todo]
     if tasks:  # stay under the 60s proxy limit; combos still quoting fall back to their last Kalshi quote
         _, late = await asyncio.wait(tasks, timeout=max(8, 50 - (time.monotonic() - t0)))
