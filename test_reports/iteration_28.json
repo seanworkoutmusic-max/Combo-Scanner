@@ -1,0 +1,32 @@
+{
+  "summary": "Re-tested the iteration_27 follow-ups on the live Nov 30 slate (7 games, all pregame). On /kalshi, 'Scan all 7 games' with the 6+ reb & 6+ ast filter ran both passes and finished in 157s. Progress text went 'Loaded 0..6/7 games', then '18/36 combos (DraftKings)', then 'Loaded 0..6/7 games (2nd pass)', then '38/50 combos (DraftKings)', then done. The final board had 39 rows across all 7 games, up from 25 in iteration_27, with 0 duplicate scanner-row testids (no repeated player+combo). Per game, now vs iteration_27: DEN-DET 8 (4), WAS-CHA 3 (4), LAL-HOU 4 (3), OKC-BKN 8 (5), BOS-DAL 6 (3), SAS-MIL 6 (4), NOP-SAC 4 (2). Six of seven games are equal or higher; WAS-CHA is one lower. Backend: no new lines in backend.err.log since the restart during the full scan, the single-game scan, the refresh and the refused-cache test. So there were no 'Cannot be combined' warnings, no 422 warnings and no 'apiKey=' lines; 331 old apiKey lines are all from before the restart. A new pytest re-sent sgp-fill for combos DraftKings had left unpriced; the second call returned empty prices in under 8s, so refused combos are cached and not asked for again. Regressions: picking BOS@DAL in the game picker gave 7 rows in 8s and Refresh odds finished in 7s. The only console error is an anonymous 401, which is expected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Scan all games, 2nd pass", "issue": "The full two-pass scan still misses a few combos that a single-game scan finds. BOS-DAL had 6 rows in the full scan; a single-game scan straight after had 7 (Naji Marshall added). WAS-CHA had 3 vs 4 in iteration_27. This looks like Kalshi quote (RFQ) variance. The first pass's 12 combos DraftKings never priced (50 total, 38 priced) don't show, which is expected.", "affected_selectors": ["[data-testid^=scanner-row-]"]}
+    ],
+    "design_issues": [
+      {"screen": "/kalshi header", "issues": ["'7 combos across 1 games' should say '1 game' when there is only one.", "The progress denominator still switches between games and combos and back across the two passes. It works, but users may find it confusing."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_scan_all_fill.py", "/app/backend/tests/test_sgp_refused_cache.py", "/app/test_reports/pytest/pytest_results_iter28.xml"],
+  "action_items": [
+    "Optional: say '1 game' instead of '1 games' in the header.",
+    "Optional: keep a combo that was quoted in pass 1 but got no Kalshi quote in pass 2 (this already works through merge by id). To close the remaining gap with single-game scans, consider a third light pass that re-asks only for games whose board grew in pass 2."
+  ],
+  "critical_code_review_comments": [
+    "DDScanner fillAll still does `catch { break; }`, which silently ends the fill on a network error or timeout, with no toast.",
+    "oddsblaze.status['sgp_pending'] is still a module global shared by concurrent requests, so the frontend loop's stop condition can read another request's pending count.",
+    "The merge key game|player|leg tickers works. In pass 2 the merge keeps the old sgp values and lays the new ones on top. If pass 2 returns a fresher Kalshi price the row updates; if the combo is missing from pass 2 the pass-1 row stays (good)."
+  ],
+  "updated_files": ["/app/backend/tests/test_sgp_refused_cache.py"],
+  "success_rate": {"backend": "100% (5/5 pytest)", "frontend": "100% of requested flows (two-pass scan all, single game, refresh)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Slate 2026-11-30, 7 games. To pick the ra6 filter: combo-filter-btn, then combo-filter-ra6 and combo-filter-10 (unchecks it), then combo-filter-apply. A two-pass full scan takes ~160s. Game picker test ids look like game-picker-26NOV30BOSDAL. pytest needs REACT_APP_BACKEND_URL exported in the shell. OddsBlaze is limited to 30/min shared with production. 1 full scan + 1 single-game scan + 1 fill test were run this iteration."
+}
