@@ -3,10 +3,13 @@ import { HowItWorks } from "./HowItWorks";
 
 const PrizePicksIcon = ({ className }) => <img src="/prizepicks.png" alt="" data-testid="nav-fga-logo" className={`${className} object-contain`} />;
 
+const KalshiIcon = ({ className }) => <img src="/kalshi.png" alt="" data-testid="nav-kalshi-logo" className={`${className} rounded-[3px] object-contain`} />;
+
 const TABS = [
   { id: "scanner", label: "SGP Scanner", testid: "nav-tab-scanner", icon: Search },
   { id: "props", label: "Parlay Builder", testid: "nav-tab-props", icon: Layers },
   { id: "fga", label: "Optimizer", testid: "nav-tab-fga", icon: PrizePicksIcon },
+  { id: "portfolio", label: "Kalshi", testid: "nav-tab-portfolio", icon: KalshiIcon },
   { id: "bets", label: "Your Bets", testid: "nav-tab-bets", icon: ClipboardList },
   { id: "results", label: "Performance", testid: "nav-tab-results", icon: TrendingUp },
 ];

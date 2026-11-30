@@ -167,3 +167,71 @@ async def place_combo_bet(creds, tickers, dollars, max_price):
                     await _call(client, "DELETE", f"/communications/rfqs/{rid}", creds)
                 except KalshiAuthError:
                     pass
+
+
+STAT = {"KXNBAPTS": "PTS", "KXNBAREB": "REB", "KXNBAAST": "AST", "KXNBA3PT": "3PM", "KXNBASTL": "STL", "KXNBABLK": "BLK",
+        "KXNBATD": "Triple-double", "KXNBADD": "Double-double"}
+_titles = {}  # combo ticker -> leg labels (settled markets never change)
+_portfolio = {}
+
+
+async def _pages(client, path, key, creds, cap=40):
+    out, cur = [], None
+    for _ in range(cap):
+        d = await _call(client, "GET", f"{path}{'&' if '?' in path else '?'}limit=200" + (f"&cursor={cur}" if cur else ""), creds)
+        out += d.get(key, [])
+        cur = d.get("cursor")
+        if not cur:
+            break
+    return out
+
+
+async def _legs(client, tickers):
+    """Readable legs for combo tickers, e.g. ['Jalen Smith 6+ AST', 'Jalen Smith 6+ REB']."""
+    missing = [t for t in tickers if t not in _titles]
+    for i in range(0, len(missing), 100):
+        r = await client.get(f"{KALSHI_BASE}/markets", params={"tickers": ",".join(missing[i:i + 100]), "limit": 100})
+        for m in r.json().get("markets", []) if r.status_code == 200 else []:
+            names = [p.strip().removeprefix("yes ").removeprefix("no ") for p in (m.get("title") or "").split(",")]
+            legs = []
+            for j, l in enumerate(m.get("mve_selected_legs") or []):
+                label = names[j] if j < len(names) else l["market_ticker"]
+                stat = STAT.get(l["market_ticker"].split("-")[0], "")
+                legs.append(f"{label.replace(': ', ' ')} {stat}".strip() if stat and stat not in label else label)
+            _titles[m["ticker"]] = legs or names
+    return {t: _titles.get(t, []) for t in tickers}
+
+
+async def portfolio(creds):
+    """Balance plus every combo (KXMVE) settlement and open combo position on the user's Kalshi account."""
+    hit = _portfolio.get(creds[0])
+    if hit and time.time() - hit["t"] < 60:
+        return hit["data"]
+    async with httpx.AsyncClient(timeout=30) as client:
+        bal = await _call(client, "GET", "/portfolio/balance", creds)
+        settled = [s for s in await _pages(client, "/portfolio/settlements", "settlements", creds) if s["ticker"].startswith("KXMVE")]
+        openp = [p for p in await _pages(client, "/portfolio/positions?count_filter=position", "market_positions", creds, cap=5)
+                 if p["ticker"].startswith("KXMVE")]
+        legs = await _legs(client, [s["ticker"] for s in settled] + [p["ticker"] for p in openp])
+    bets = []
+    for s in settled:
+        cost = _f(s.get("yes_total_cost_dollars")) + _f(s.get("no_total_cost_dollars"))
+        fee, pay = _f(s.get("fee_cost")), (s.get("revenue") or 0) / 100
+        pnl = pay - cost - fee
+        status = "won" if s.get("market_result") == "yes" and pay else "lost" if not pay else "partial"
+        bets.append({"ticker": s["ticker"], "legs": legs.get(s["ticker"], []), "status": status, "cost": round(cost + fee, 2),
+                     "payout": round(pay, 2), "pnl": round(pnl, 2), "contracts": _f(s.get("yes_count_fp")) or _f(s.get("no_count_fp")),
+                     "time": s.get("settled_time")})
+    for p in openp:
+        cost = _f(p.get("market_exposure_dollars")) or _f(p.get("total_traded_dollars"))
+        bets.append({"ticker": p["ticker"], "legs": legs.get(p["ticker"], []), "status": "open", "cost": round(cost, 2),
+                     "payout": None, "pnl": None, "contracts": abs(_f(p.get("position_fp"))), "time": p.get("last_updated_ts")})
+    done = [b for b in bets if b["status"] != "open"]
+    staked, pnl = sum(b["cost"] for b in done), sum(b["pnl"] for b in done)
+    data = {"balance": bal.get("balance", 0) / 100, "portfolio_value": bal.get("portfolio_value", 0) / 100,
+            "summary": {"won": sum(b["status"] == "won" for b in done), "lost": sum(b["status"] == "lost" for b in done),
+                        "partial": sum(b["status"] == "partial" for b in done), "open": len(openp), "trades": len(bets),
+                        "staked": round(staked, 2), "pnl": round(pnl, 2), "roi": round(pnl / staked, 4) if staked else 0},
+            "bets": sorted(bets, key=lambda b: str(b["time"] or ""), reverse=True)}
+    _portfolio[creds[0]] = {"t": time.time(), "data": data}
+    return data

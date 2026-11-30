@@ -56,6 +56,10 @@ def make_router(db):
                 out["balance_error"] = str(e)
         return out
 
+    @r.get("/portfolio")
+    async def portfolio(u=Depends(current_user)):
+        return await _guard(kalshi_auth.portfolio(creds(u)))
+
     @r.post("/link")
     async def link(body: LinkIn, u=Depends(current_user)):
         c = (body.key_id.strip(), await _guard(_parse(body.private_key)))
