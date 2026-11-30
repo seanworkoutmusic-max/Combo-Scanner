@@ -5,10 +5,8 @@ import { Toaster } from "./components/ui/sonner";
 import { Sidebar } from "./components/Sidebar";
 import DDScanner from "./pages/DDScanner";
 import SharedBets from "./pages/SharedBets";
-import Results from "./pages/Results";
 import Login from "./pages/Login";
 import Props from "./pages/Props";
-import YourBets from "./pages/YourBets";
 import Account from "./pages/Account";
 import PrizePicksFga from "./pages/PrizePicksFga";
 import KalshiPortfolio from "./pages/KalshiPortfolio";
@@ -26,8 +24,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "results", "/results": "results", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "portfolio" };
-const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", results: "/performance", account: "/account", fga: "/fga", portfolio: "/portfolio" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "scanner", "/bets": "scanner", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "portfolio" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", account: "/account", fga: "/fga", portfolio: "/portfolio" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -100,16 +98,12 @@ function App({ user, setUser }) {
         <div className={`max-w-[1320px] ${tab === "scanner" ? "" : "mx-auto"} px-4 sm:px-6 2xl:px-10 py-6 lg:py-8 space-y-5`}>
           {tab === "props" ? (
             <Props settings={settings} update={update} status={status} />
-          ) : tab === "live" || tab === "bets" ? (
-            <YourBets initial={tab === "live" ? "live" : "bets"} />
           ) : tab === "sean" ? (
             <SharedBets />
           ) : tab === "portfolio" ? (
             <KalshiPortfolio />
           ) : tab === "fga" ? (
             <PrizePicksFga />
-          ) : tab === "results" ? (
-            <Results />
           ) : tab === "account" ? (
             user ? <Account /> : <Login embedded />
           ) : (
