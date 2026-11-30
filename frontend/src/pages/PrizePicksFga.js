@@ -116,7 +116,13 @@ export default function PrizePicksFga() {
   const live = picks.map((p) => { const r = rows.find((x) => x.id === p.id); return r?.edge && r.edge.side === p.side ? { ...p, p: r.edge.p, line: r.line } : p; });
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6">
+      <div className="absolute right-0 top-1">
+        <button data-testid="fga-view-tracker" onClick={() => setView(view === "tracker" ? "board" : "tracker")}
+          className={`flex items-center gap-1.5 h-9 px-3.5 rounded-lg border text-sm font-semibold transition-colors ${view === "tracker" ? "border-white bg-white text-slate-950" : "border-slate-600 text-white hover:bg-white/[0.06]"}`}>
+          <BarChart3 className="h-3.5 w-3.5" /> {view === "tracker" ? "Back to board" : "Model Performance"}
+        </button>
+      </div>
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="fga-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
@@ -136,10 +142,6 @@ export default function PrizePicksFga() {
           {view === "tracker" && <p data-testid="fga-tracker-caption" className="text-sm font-semibold text-white mt-1">Model Performance: every play that hit a 10%+ edge, locked in the first time it showed, graded after the game.</p>}
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
-        <button data-testid="fga-view-tracker" onClick={() => setView(view === "tracker" ? "board" : "tracker")}
-          className={`flex items-center gap-1.5 h-9 px-3.5 rounded-lg border text-sm font-semibold transition-colors ${view === "tracker" ? "border-white bg-white text-slate-950" : "border-slate-600 text-white hover:bg-white/[0.06]"}`}>
-          <BarChart3 className="h-3.5 w-3.5" /> {view === "tracker" ? "Back to board" : "Model Performance"}
-        </button>
         {view === "board" && <div className="flex items-center gap-2">
           <div data-testid="fga-side-toggle" className="flex h-9 p-0.5 rounded-lg border border-slate-700 bg-[#0E0E0E]">
             {[["", "All"], ["Over", "Overs"], ["Under", "Unders"]].map(([v, l]) => (
