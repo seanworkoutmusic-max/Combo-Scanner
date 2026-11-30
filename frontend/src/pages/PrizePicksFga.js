@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, Plus, RefreshCw } from "lucide-react";
 import { PPSlip } from "../components/props/PPSlip";
+import { PPTracker } from "../components/props/PPTracker";
 import { getPrizePicksProps, errMsg } from "../lib/api";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { TeamLogo } from "../components/props/TeamLogo";
@@ -111,6 +112,7 @@ export default function PrizePicksFga() {
   useEffect(() => localStorage.setItem("pp-slip", JSON.stringify(picks)), [picks]);
   const toggle = (r) => setPicks((ps) => ps.some((p) => p.id === r.id) ? ps.filter((p) => p.id !== r.id)
     : [...ps.filter((p) => p.player !== r.player), { id: r.id, token: tokenOf(r, r.edge.side), player: r.player, label, side: r.edge.side, line: r.line, p: r.edge.p }]);
+  const [view, setView] = useState("board");
   const live = picks.map((p) => { const r = rows.find((x) => x.id === p.id); return r?.edge && r.edge.side === p.side ? { ...p, p: r.edge.p, line: r.line } : p; });
 
   return (
@@ -122,17 +124,21 @@ export default function PrizePicksFga() {
           </h1>
           <div data-testid="fga-stat-tabs" className="flex items-center gap-6 mt-4">
             {STATS.map(([k, l]) => (
-              <button key={k} data-testid={`fga-stat-${l.toLowerCase()}`} onClick={() => setStat(k)}
-                className={`flex items-center gap-2 pb-2 border-b-2 text-sm font-semibold transition-colors ${k === stat ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
+              <button key={k} data-testid={`fga-stat-${l.toLowerCase()}`} onClick={() => { setStat(k); setView("board"); }}
+                className={`flex items-center gap-2 pb-2 border-b-2 text-sm font-semibold transition-colors ${view === "board" && k === stat ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
                 {l}<span data-testid={`fga-stat-count-${l.toLowerCase()}`} className="font-mono text-xs font-normal text-slate-500">{byStat[k]?.rows?.length ?? ""}</span>
               </button>
             ))}
+            <span className="h-4 w-px bg-slate-700 mb-2" />
+            <button data-testid="fga-view-tracker" onClick={() => setView("tracker")}
+              className={`pb-2 border-b-2 text-sm font-semibold transition-colors ${view === "tracker" ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>Tracker</button>
           </div>
-          <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
+          {view === "board" && <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `${rows.length} PrizePicks lines · ${withFan} with Fanatics odds · updated ${new Date(data.updated_at || Date.now()).toLocaleTimeString()}` : "Loading lines…"}
-          </p>
+          </p>}
+          {view === "tracker" && <p className="text-sm font-semibold text-white mt-1">Every play that hit a 10%+ edge, locked in the first time it showed, graded after the game.</p>}
         </div>
-        <div className="flex items-center gap-2">
+        {view === "board" && <div className="flex items-center gap-2">
           <div data-testid="fga-side-toggle" className="flex h-9 p-0.5 rounded-lg border border-slate-700 bg-[#0E0E0E]">
             {[["", "All"], ["Over", "Overs"], ["Under", "Unders"]].map(([v, l]) => (
               <button key={l} data-testid={`fga-side-${l.toLowerCase()}`} onClick={() => setOnly(v)}
@@ -145,9 +151,10 @@ export default function PrizePicksFga() {
             className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </button>
-        </div>
+        </div>}
       </div>
 
+      {view === "tracker" ? <PPTracker /> : (<>
       {data && !data.configured && <div data-testid="fga-not-configured" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">SportsGameOdds key is missing.</div>}
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
@@ -178,6 +185,7 @@ export default function PrizePicksFga() {
       </div>
       <PPSlip picks={live} onRemove={(id) => setPicks((ps) => ps.filter((p) => p.id !== id))} onClear={() => setPicks([])} />
       </div>
+      </>)}
     </div>
   );
 }

@@ -29,6 +29,7 @@ import nhl  # noqa: E402
 import auth  # noqa: E402
 import kalshi_link  # noqa: E402
 import sgo  # noqa: E402
+import pp_tracker  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -514,6 +515,21 @@ async def props_sgp(req: SlipReq):
     return {"prices": prices, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
+async def pp_rows(stat):
+    d = await sgo.board(stat)
+    photos = await espn.headshots()
+    season = {s["key"]: s for s in (await espn.season_averages())["rows"]}
+    rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot"),
+             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])), stat)} for r in d["rows"]]
+    return rows, d["updated_at"]
+
+
+@api_router.get("/prizepicks/tracker")
+async def prizepicks_tracker(stat: Optional[str] = None):
+    """Every Optimizer play that hit a 10%+ edge, locked at first sighting, graded from ESPN box scores."""
+    return await pp_tracker.summary(db, stat)
+
+
 @api_router.get("/prizepicks/{stat}")
 async def prizepicks_shots(stat: str):
     """PrizePicks shot-volume lines (FGA, 3PA, 2PA, FGM) with sportsbook-driven projections (SportsGameOdds)."""
@@ -523,15 +539,19 @@ async def prizepicks_shots(stat: str):
     if not sgo.configured():
         return {"configured": False, "rows": []}
     try:
-        d = await sgo.board(stat)
+        rows, updated = await pp_rows(stat)
     except httpx.HTTPError as e:
         raise HTTPException(502, f"SportsGameOdds unavailable: {e}")
-    photos = await espn.headshots()
-    season = {s["key"]: s for s in (await espn.season_averages())["rows"]}
-    rows = [{**r, "headshot": (photos.get(kalshi.norm_name(r["player"])) or {}).get("headshot"),
-             "model": sgo.model(r, season.get(kalshi.norm_name(r["player"])), stat)} for r in d["rows"]]
+    asyncio.create_task(pp_tracker.track(db, stat, rows))
     return {"configured": True, "stat": stat, "label": sgo.STATS[stat], "rows": rows,
-            "updated_at": datetime.fromtimestamp(d["updated_at"], timezone.utc).isoformat()}
+            "updated_at": datetime.fromtimestamp(updated, timezone.utc).isoformat()}
+
+
+@app.on_event("startup")
+async def start_pp_tracker():
+    async def rows_for(stat):
+        return (await pp_rows(stat))[0]
+    asyncio.create_task(pp_tracker.loop(db, rows_for))
 
 
 @app.on_event("startup")

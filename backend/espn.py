@@ -200,7 +200,10 @@ async def game_box(date, away, home):
                 continue
             val = lambda k: int(_f(str(s[idx[k]]).split("-")[0])) if k in idx and idx[k] < len(s) else 0
             p, r_, a_ = val("points"), val("rebounds"), val("assists")
-            out[key] = {"Points": p, "Rebounds": r_, "Assists": a_, "Made Threes": val("threePointFieldGoalsMade-threePointFieldGoalsAttempted"),
+            pair = lambda k: [int(_f(x)) for x in str(s[idx[k]]).split("-")] if k in idx and idx[k] < len(s) else [0, 0]
+            (fgm, fga), (tpm, tpa) = pair("fieldGoalsMade-fieldGoalsAttempted"), pair("threePointFieldGoalsMade-threePointFieldGoalsAttempted")
+            out[key] = {"fieldGoalsMade": fgm, "fieldGoalsAttempted": fga, "threePointersAttempted": tpa, "twoPointersAttempted": fga - tpa,
+                        "Points": p, "Rebounds": r_, "Assists": a_, "Made Threes": val("threePointFieldGoalsMade-threePointFieldGoalsAttempted"),
                         "Steals": val("steals"), "Blocks": val("blocks"), "PRA (Points + Rebounds + Assists)": p + r_ + a_,
                         "PR (Points + Rebounds)": p + r_, "PA (Points + Assists)": p + a_, "RA (Rebounds + Assists)": r_ + a_}
     return {"state": ev["status"]["type"]["state"], "clock": ev["status"]["type"].get("shortDetail", ""), "players": out}

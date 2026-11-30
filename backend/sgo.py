@@ -72,7 +72,7 @@ def _rows(events):
                 fair = po / (po + pu) if po and pu else None  # devig when both sides are posted
                 fan = {"line": fline, "over": (fo or {}).get("odds"), "under": (fu or {}).get("odds"),
                        "fair_over": round(fair, 4) if fair else None, "same_line": fline == line}
-            rows.append({"id": oid, "player_id": over.get("playerID"), "player": p.get("name") or over.get("playerID"), "team": teams.get(p.get("teamID"), ""),
+            rows.append({"id": oid, "event_id": e.get("eventID"), "player_id": over.get("playerID"), "player": p.get("name") or over.get("playerID"), "team": teams.get(p.get("teamID"), ""),
                          "game": game, "starts_at": e["status"].get("startsAt"), "line": line,
                          "pp_link": pp.get("deeplink"), "pp_under_link": ppu.get("deeplink"), "fanatics": fan})
     return rows
