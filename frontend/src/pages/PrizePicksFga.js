@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, Plus, RefreshCw } from "lucide-react";
+import { BarChart3, Check, Plus, RefreshCw } from "lucide-react";
 import { PPSlip } from "../components/props/PPSlip";
 import { PPTracker } from "../components/props/PPTracker";
 import { getPrizePicksProps, errMsg } from "../lib/api";
@@ -129,15 +129,17 @@ export default function PrizePicksFga() {
                 {l}<span data-testid={`fga-stat-count-${l.toLowerCase()}`} className="font-mono text-xs font-normal text-slate-500">{byStat[k]?.rows?.length ?? ""}</span>
               </button>
             ))}
-            <span className="h-4 w-px bg-slate-700 mb-2" />
-            <button data-testid="fga-view-tracker" onClick={() => setView("tracker")}
-              className={`pb-2 border-b-2 text-sm font-semibold transition-colors ${view === "tracker" ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>Tracker</button>
           </div>
           {view === "board" && <p data-testid="fga-updated" className="text-sm font-semibold text-white mt-1">
             {data ? `${rows.length} PrizePicks lines · ${withFan} with Fanatics odds · updated ${new Date(data.updated_at || Date.now()).toLocaleTimeString()}` : "Loading lines…"}
           </p>}
-          {view === "tracker" && <p className="text-sm font-semibold text-white mt-1">Every play that hit a 10%+ edge, locked in the first time it showed, graded after the game.</p>}
+          {view === "tracker" && <p data-testid="fga-tracker-caption" className="text-sm font-semibold text-white mt-1">Model Performance: every play that hit a 10%+ edge, locked in the first time it showed, graded after the game.</p>}
         </div>
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+        <button data-testid="fga-view-tracker" onClick={() => setView(view === "tracker" ? "board" : "tracker")}
+          className={`flex items-center gap-1.5 h-9 px-3.5 rounded-lg border text-sm font-semibold transition-colors ${view === "tracker" ? "border-white bg-white text-slate-950" : "border-slate-600 text-white hover:bg-white/[0.06]"}`}>
+          <BarChart3 className="h-3.5 w-3.5" /> {view === "tracker" ? "Back to board" : "Model Performance"}
+        </button>
         {view === "board" && <div className="flex items-center gap-2">
           <div data-testid="fga-side-toggle" className="flex h-9 p-0.5 rounded-lg border border-slate-700 bg-[#0E0E0E]">
             {[["", "All"], ["Over", "Overs"], ["Under", "Unders"]].map(([v, l]) => (
@@ -152,6 +154,7 @@ export default function PrizePicksFga() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </button>
         </div>}
+        </div>
       </div>
 
       {view === "tracker" ? <PPTracker /> : (<>
