@@ -303,7 +303,7 @@ export default function DDScanner({ settings }) {
     return a != null && (lo == null || a >= lo) && (hi == null || a <= hi);
   });
   const sgpBooks = SGP_BOOKS.filter(([b]) => rows.some((r) => r.sgp?.[b] != null));
-  const tdBooks = tdPts === 10 && !ra && !reb && !ast && !live ? BOOKS : [];
+  const tdBooks = tdPts === 10 && !ra && !reb && !ast && !live ? BOOKS.filter(([b]) => rows.some((r) => r.books?.[b] != null)) : [];
   const heads = ["Player", "Game", "Kalshi", ...tdBooks.map(([b]) => b.toUpperCase()), ...sgpBooks.map(([, l]) => l), "EV", "Bet"];
   const counts = {};
   (slate || []).forEach((g) => {

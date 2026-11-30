@@ -5,19 +5,19 @@ import { PlayerPhoto } from "./PlayerPhoto";
 const STEPS = [
   "Pulling Kalshi combo markets…",
   "Asking market makers for live quotes…",
-  "Pricing DraftKings, Fanatics, BetMGM & Hard Rock…",
+  "Pricing DraftKings same-game parlays…",
   "Devigging and ranking by EV…",
 ];
 
 const POINTS = [
-  "Fair odds devigged from DraftKings, FanDuel, Fanatics, BetMGM & Hard Rock",
+  "Fair odds devigged from DraftKings same-game parlay prices",
   "Live Kalshi order-book prices, not stale snapshots",
   "Every combo ranked by EV",
   "One-click Kalshi links and automated bet placement",
 ];
 
 const EX = { name: "VJ Edgecombe", team: "PHI · BOS @ PHI", photo: "https://a.espncdn.com/i/headshots/nba/players/full/5124612.png",
-  legs: ["10+ Points", "10+ Rebounds", "10+ Assists"], books: [["FanDuel", "+1342"], ["Hard Rock", "+1279"], ["DraftKings", "+1100"], ["Fanatics", "+900"]] };
+  legs: ["10+ Points", "10+ Rebounds", "10+ Assists"], books: [["DraftKings", "+1100"]] };
 
 const ExampleCard = () => (
   <div data-testid="scanner-example">
@@ -58,7 +58,7 @@ export const ScanReady = ({ onScan, games, label }) => (
       <div>
         <h3 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">Find mispriced Kalshi combos.</h3>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
-          Kalshi combos often trade above their true odds. We devig five sportsbooks and rank every live Kalshi price by EV.
+          Kalshi combos often trade above their true odds. We devig DraftKings and rank every live Kalshi price by EV.
         </p>
         <ul className="mt-5 space-y-2">
           {POINTS.map((t) => <li key={t} className="flex items-start gap-2.5 text-sm text-slate-300"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#00D992]" />{t}</li>)}

@@ -109,9 +109,9 @@ _scan_id = 0
 
 
 _all_limit = _Limiter(290)
-# Account cap is 30/min: background scans get a steady 16/min, slips get their own 6/min lane that can burst a whole slip at once.
-_sgp_limit = _SharedLimiter(16, "oddsblaze_sgp")
-_slip_limit = _SharedLimiter(6, "oddsblaze_slip", burst=6)
+# Account cap is 30/min: scans get a steady 20/min, slips get a 4/min lane that can burst a 5-book slip at once.
+_sgp_limit = _SharedLimiter(20, "oddsblaze_sgp")
+_slip_limit = _SharedLimiter(4, "oddsblaze_slip", burst=5)
 
 
 def configured():
@@ -181,7 +181,7 @@ async def _fetch_price(client, book, sgps, key):
     if r.status_code == 404:  # book doesn't offer this combo
         return None
     if r.status_code != 200:
-        logger.warning("OddsBlaze %s SGP returned %s; serving last known price", book, r.status_code)
+        logger.warning("OddsBlaze %s SGP returned %s (%s); serving last known price", book, r.status_code, r.text[:160])
         return (_sgp.get(key) or {}).get("price")
     p = r.json().get("price")
     price = int(p) if p and p.lstrip("+-").isdigit() else None
