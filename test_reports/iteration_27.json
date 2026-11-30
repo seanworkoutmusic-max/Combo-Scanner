@@ -1,0 +1,37 @@
+{
+  "summary": "Re-tested the /kalshi 'Scan all N games' bug fix (DraftKings-only SGP pricing) on the live Nov 30 slate: 7 Kalshi games, all still pregame. FIXED for DraftKings pricing. With the 6+ reb & 6+ ast filter the scan priced 3 games at a time, then ran the sgp-fill loop 3 times (28 items gave 11 priced, 17 gave 7, 10 gave 0 and pending=0 so it stopped). It finished in about 180s. Progress text moved from 'Loaded 0/7 games' to 'Loaded 7/35', '18/35' and '25/35 combos (DraftKings)'. The final board had 25 rows across all 7 games, and every slate card showed a count (DEN-DET 4, WAS-CHA 4, LAL-HOU 3, OKC-BKN 5, BOS-DAL 3, SAS-MIL 4, NOP-SAC 2). The default 10+ pts triple-double filter only gave 2 combos, both in BOS-DAL; the other 6 boards returned 0 players, so Kalshi has no quoted TD combos for those games (not a fill bug). No regressions: picking one game in the game picker (OKC@BKN) and Refresh odds both worked; the columns are Player/Game/Kalshi/DraftKings/EV/Bet. The only console error is an anonymous 401, which is expected. One gap is left: scanning all games right after a cold start finds about half the combos per game that a single-game scan finds a minute later. This is a Kalshi quote (RFQ) problem, not a DraftKings one.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/scanner/board (all-games mode)", "issue": "Combos with no Kalshi quote yet are dropped (line 384: kept only if live.yes_price is set). On a cold-cache full scan Kalshi market makers often send no quote within the 6s RFQ wait, so ~40-50% of combos never reach the board. Measured: full scan OKC-BKN 6 board players (5 shown), DEN-DET 4, LAL-HOU 4. A single-game rescan 1-3 min later gave OKC-BKN 10-11, DEN-DET 8, LAL-HOU 7 (_last_quote cache now warm). Users can still see 'not all combos/players loaded'."},
+      {"endpoint": "oddsblaze._fetch_price", "issue": "DraftKings 422 'Cannot be combined' and 404 results are not cached in _sgp. Every sgp-fill round and every Refresh asks OddsBlaze for the same refused combos again, using the 20/min scanner budget (the last fill round re-requested 10 refused combos and took 22s). Cache a None price (TTL ~5-10 min) for 404/422."},
+      {"endpoint": "odds_api logging", "issue": "Odds API failures log the full URL including apiKey=... in plain text in backend.err.log."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Scan all games: fill loop", "issue": "The loop sends every unpriced combo each round, including ones that will never get a price: 422 refused ones and ones with no DK prop tokens. It only stops when the server reports pending=0 and a round adds no new prices. This works, but it wastes rate-limit budget. Consider dropping items that came back {} with pending=0, or getting a 'refused' flag from the backend.", "affected_selectors": ["[data-testid=all-combos-progress]"]}
+    ],
+    "design_issues": [
+      {"screen": "/kalshi table", "issues": ["Some EVs look extreme (e.g. Jabari Smith Jr. Kalshi +10290 vs DK +2300 = +312% EV; Jared McCain +329.7%). Probably thin or longshot Kalshi quotes. Consider a sanity cap or warning badge.", "The progress denominator changes from games ('x/7 games') to combos ('x/35 combos (DraftKings)') partway through, which may confuse users; it is acceptable."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_scan_all_fill.py", "/app/test_reports/pytest/pytest_results_iter27.xml"],
+  "action_items": [
+    "Optional, to make 'load all' fully complete: retry the Kalshi RFQ for combos with no yes_price (like the DK fill loop), or return them as 'quote pending' and fill them in later, instead of dropping them in scanner_board.",
+    "Cache DraftKings 404/422 'Cannot be combined' results as None in oddsblaze._sgp so fill rounds and refreshes don't spend the 20/min budget on them again.",
+    "Mask the apiKey in Odds API warning logs."
+  ],
+  "critical_code_review_comments": [
+    "oddsblaze.status['sgp_pending'] is a module-global overwritten by every concurrent sgp_prices call. With 3 parallel boards plus fills, the pending count in a response may belong to another request. The frontend break condition depends on r.pending, so a request in another tab could end the loop early or keep it running.",
+    "DDScanner.load fill loop: `catch { break; }` ends the loop silently on a network error or timeout, with no toast, so the user gets a partial board with no hint. Show a toast or the 'Load more book odds' hint.",
+    "server.py scanner_board: the fallback `c['live'] = _last_quote.get(...) or c.get('live')` means a combo's first full scan never has a fallback. That is the root cause of the cold-scan undercount."
+  ],
+  "updated_files": ["/app/backend/tests/test_scan_all_fill.py"],
+  "success_rate": {"backend": "100% (4/4 pytest)", "frontend": "100% of requested flows (scan all with default filter, scan all with ra6 filter, single game, refresh)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "7 games on 2026-11-30, all pregame at test time (20:33 UTC). To pick the 6+ reb & 6+ ast filter: combo-filter-btn, then combo-filter-ra6 and combo-filter-10 (unchecks the default), then combo-filter-apply. A full ra6 scan takes ~3 min (3 fill rounds). Single game: game-picker-btn, then game-picker-{CODE}. OddsBlaze is limited to 30/min shared with production, so do at most 1-2 full scans."
+}

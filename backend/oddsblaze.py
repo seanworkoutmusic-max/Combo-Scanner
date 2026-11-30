@@ -158,7 +158,7 @@ async def _book_props(client, book, ttl=120, live=False):
 async def _price(client, book, sgps, ttl=120, gen=0):
     key = (book, tuple(sgps))
     hit = _sgp.get(key)
-    if hit and time.time() - hit["t"] < ttl:
+    if hit and time.time() - hit["t"] < (600 if hit.get("refused") else ttl):  # refused combos are re-checked every 10 min
         return hit["price"]
     _gen[key] = max(_gen.get(key, 0), gen)
     if key not in _inflight:  # one shared request per combo; it keeps running after a scan's deadline so the cache fills
@@ -178,7 +178,8 @@ async def _fetch_price(client, book, sgps, key):
             break
         logger.warning("OddsBlaze %s SGP rate limited (429), attempt %d", book, attempt + 1)
         await asyncio.sleep(2.0 * (attempt + 1))
-    if r.status_code == 404:  # book doesn't offer this combo
+    if r.status_code in (404, 422):  # book doesn't offer / won't combine these legs
+        _sgp[key] = {"t": time.time(), "price": None, "refused": True}
         return None
     if r.status_code != 200:
         logger.warning("OddsBlaze %s SGP returned %s (%s); serving last known price", book, r.status_code, r.text[:160])

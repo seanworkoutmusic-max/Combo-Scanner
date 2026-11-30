@@ -85,7 +85,7 @@ async def triple_double_odds(away, home, ttl=300):
             d = await _get(client, f"/events/{eid}/odds", {"regions": "us", "bookmakers": ",".join(BOOKS),
                                                             "markets": "player_triple_double", "oddsFormat": "american"})
     except httpx.HTTPError as e:
-        logger.warning("Odds API failed: %s", e)
+        logger.warning("Odds API failed: %s", str(e).split("?")[0])  # drop the query string (holds the API key)
         _odds[key] = {"t": time.time(), "players": (hit or {}).get("players", {}), "updated": (hit or {}).get("updated")}  # back off for ttl
         return _odds[key]["players"], _odds[key]["updated"]
     players, updated = {}, None

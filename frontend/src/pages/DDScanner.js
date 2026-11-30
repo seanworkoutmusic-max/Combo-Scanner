@@ -201,8 +201,12 @@ export default function DDScanner({ settings }) {
         if (id !== reqId.current) return;
         if (code) seen.add(code);
         const players = d.players.map((p) => (k ? { ...p, comboLabel: label, pts: params.td_pts } : p));
+        // Merge by player+combo so a second pass updates rows instead of duplicating them.
+        const pid = (p) => `${p.game.code}|${p.key}|${p.combos[0].legs.map((l) => l.ticker).join(",")}`;
+        const byId = new Map((acc?.players || []).map((p) => [pid(p), p]));
+        players.forEach((p) => { const old = byId.get(pid(p)); byId.set(pid(p), old ? { ...p, sgp: { ...(old.sgp || {}), ...(p.sgp || {}) } } : p); });
         acc = { games: code ? seen.size : d.games, updated_at: d.updated_at,
-          books: { ...d.books, sgp_pending: d.books?.sgp_pending || 0 }, players: [...(acc?.players || []), ...players] };
+          books: { ...d.books, sgp_pending: d.books?.sgp_pending || 0 }, players: [...byId.values()] };
         setScanId(id);
         setData(acc);
       } catch (e) {
@@ -210,24 +214,32 @@ export default function DDScanner({ settings }) {
       }
       if (id === reqId.current) setProgress((pr) => pr && ({ ...pr, done: pr.done + 1 }));
     };
-    const queue = [...jobs];
-    await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, async () => { while (queue.length) await run(queue.shift()); }));
-    // Keep pricing combos DraftKings hadn't answered yet, so every game fills in (no manual "Load more").
-    let players = acc?.players || [];
     const priced = (p) => Object.keys(p.sgp || {}).length > 0;
-    for (let round = 0; round < 30 && id === reqId.current; round++) {
-      const idx = players.map((p, i) => (priced(p) ? -1 : i)).filter((i) => i >= 0);
-      if (!idx.length) break;
-      setProgress({ done: players.length - idx.length, total: players.length, unit: "combos (DraftKings)" });
-      let r;
-      try {
-        r = await fillScannerSgp({ live, items: idx.map((i) => ({ code: players[i].game.code, player: players[i].key, legs: players[i].combos[0].legs.map((l) => ({ market: l.market, threshold: l.threshold })) })) });
-      } catch { break; }
-      if (id !== reqId.current) return;
-      const got = new Map(idx.map((i, j) => [i, r.sgp[j] || {}]));
-      players = players.map((p, i) => (got.has(i) ? { ...p, sgp: { ...(p.sgp || {}), ...got.get(i) } } : p));
-      setData((d) => d && ({ ...d, books: { ...d.books, sgp_pending: r.pending }, players }));
-      if (!r.pending && ![...got.values()].some((x) => Object.keys(x).length)) break;  // the rest aren't offered by DraftKings
+    // Keep pricing combos DraftKings hadn't answered yet, so every game fills in (no manual "Load more").
+    const fillAll = async () => {
+      let players = acc?.players || [];
+      for (let round = 0; round < 30 && id === reqId.current; round++) {
+        const idx = players.map((p, i) => (priced(p) ? -1 : i)).filter((i) => i >= 0);
+        if (!idx.length) break;
+        setProgress({ done: players.length - idx.length, total: players.length, unit: "combos (DraftKings)" });
+        let r;
+        try {
+          r = await fillScannerSgp({ live, items: idx.map((i) => ({ code: players[i].game.code, player: players[i].key, legs: players[i].combos[0].legs.map((l) => ({ market: l.market, threshold: l.threshold })) })) });
+        } catch { break; }
+        if (id !== reqId.current) return;
+        const got = new Map(idx.map((i, j) => [i, r.sgp[j] || {}]));
+        players = players.map((p, i) => (got.has(i) ? { ...p, sgp: { ...(p.sgp || {}), ...got.get(i) } } : p));
+        acc = { ...acc, books: { ...acc.books, sgp_pending: r.pending }, players };
+        setData(acc);
+        if (!r.pending && ![...got.values()].some((x) => Object.keys(x).length)) break;  // the rest aren't offered by DraftKings
+      }
+    };
+    // Two passes: Kalshi market makers often skip the first quote request on a cold scan, the second picks those combos up.
+    for (let pass = 0; pass < (jobs.length > 1 ? 2 : 1) && id === reqId.current; pass++) {
+      setProgress({ done: 0, total: jobs.length, unit: pass ? "games (2nd pass)" : codes.length > 1 ? "games" : "combos" });
+      const queue = [...jobs];
+      await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, async () => { while (queue.length) await run(queue.shift()); }));
+      await fillAll();
     }
     if (id === reqId.current) {
       if (!acc) setData({ players: [], games: codes.length, updated_at: new Date().toISOString() });
