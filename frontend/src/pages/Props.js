@@ -23,7 +23,7 @@ const GameStrip = ({ games, game, setGame }) => (
     {games.map((g) => (
       <button key={g.code} data-testid={`game-chip-${g.code}`} onClick={() => setGame(g.code)}
         className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-xs transition-colors ${game === g.code ? "border-cyan-400/60 bg-cyan-400/10 text-cyan-200" : "border-slate-800 text-slate-400 hover:text-slate-100"}`}>
-        <GameLabel code={g.code} /> <span className="text-slate-500">· {g.date.slice(5)}</span>
+        <GameLabel code={g.code} teams={g.teams} sport={g.sport} /> <span className="text-slate-500">· {g.date.slice(5)}</span>
       </button>
     ))}
   </div>
@@ -71,12 +71,15 @@ export default function Props({ settings, update, status }) {
   const [parlayOdds, setParlayOdds] = useState({});
   const [straightOdds, setStraightOdds] = useState({});
   const [allPlayers, setAllPlayers] = useState([]);
+  const [legInfo, setLegInfo] = useState([]);
+  const [sport, setSport] = useStored("builder-sport", "nba");
   const pending = useRef(null);
 
   useEffect(() => {
-    getPropsGames().then((g) => { setGames(g); if (g.length) setGame(g[0].code); }).catch((e) => toast.error(errMsg(e)));
-    getPropsPlayers().then(setAllPlayers).catch(() => {});
-  }, []);
+    setGames([]); setData(null); setPlayer(null);
+    getPropsGames(sport).then((g) => { setGames(g); setGame(g[0]?.code || null); }).catch((e) => toast.error(errMsg(e)));
+    getPropsPlayers(sport).then(setAllPlayers).catch(() => {});
+  }, [sport]);
 
   useEffect(() => {
     if (!game) return;
@@ -107,6 +110,7 @@ export default function Props({ settings, update, status }) {
   useEffect(() => {
     refreshSlip();
     setParlayOdds({});
+    setLegInfo([]);
     setLive(null);
     const sent = tickers;
     const map = { dk: "DraftKings", fd: "FanDuel", fan: "Fanatics", mgm: "BetMGM", hr: "Hard Rock" };
@@ -115,6 +119,7 @@ export default function Props({ settings, update, status }) {
       if (sent !== JSON.parse(localStorage.getItem("slip-legs") || "[]").map((l) => l.ticker).join(",")) return;
       setParlayOdds((o) => ({ ...o, ...Object.fromEntries(Object.entries(r.prices || {}).filter(([b]) => map[b])
         .map(([b, v]) => [map[b], { price: v > 0 ? `+${v}` : `${v}` }])) }));
+      if (r.legs?.length) setLegInfo(r.legs);
       if (again && r.pending) retry = setTimeout(() => fetchSgp(false), 10000); // one pickup for books still in flight
     }).catch(() => {});
     fetchSgp(true); // priced once per slip change
@@ -128,10 +133,12 @@ export default function Props({ settings, update, status }) {
 
   const toggle = (line) => {
     if (selected.has(line.ticker)) return setLegs(legs.filter((l) => l.ticker !== line.ticker));
-    const same = legs.find((l) => l.player === current.name && l.market === line.market);
+    const who = current.is_game ? data.game.label : current.name;
+    if (legs.length && legs[0].ticker.split("-")[1] !== line.ticker.split("-")[1]) return toast.error("Same-game combos only: clear the slip to switch games");
+    const same = legs.find((l) => l.player === who && l.market === line.market);
     if (same) toast.info(`Replaced ${same.threshold ? `${same.threshold}+` : ""} ${line.market}: lines in the same market overlap`);
-    else toast.success(`Added ${current.name} ${line.threshold ? `${line.threshold}+ ` : ""}${line.market}`, { duration: 1500 });
-    setLegs([...legs.filter((l) => l !== same), { ...line, player: current.name, team: current.team, headshot: current.headshot }]);
+    else toast.success(`Added ${who} ${line.threshold ? `${line.threshold}+ ` : ""}${line.market}`, { duration: 1500 });
+    setLegs([...legs.filter((l) => l !== same), { ...line, player: who, team: line.team || current.team, headshot: current.headshot }]);
   };
   const remove = (t) => setLegs(legs.filter((l) => l.ticker !== t));
 
@@ -153,6 +160,12 @@ export default function Props({ settings, update, status }) {
 
   return (
     <div className="space-y-4">
+      <div data-testid="sport-switch" className="flex items-center gap-6">
+        {[["nba", "NBA"], ["nfl", "NFL"]].map(([k, l]) => (
+          <button key={k} data-testid={`sport-${k}`} onClick={() => setSport(k)}
+            className={`pb-1.5 border-b-2 text-sm font-semibold transition-colors ${sport === k ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>{l}</button>
+        ))}
+      </div>
       <GameStrip games={games} game={game} setGame={setGame} />
       <div className="grid gap-5 lg:grid-cols-[180px_minmax(0,1fr)_320px] xl:grid-cols-[200px_minmax(0,1fr)_360px] 2xl:grid-cols-[220px_minmax(0,1fr)_400px]">
         <PlayerList players={data?.players || []} allPlayers={allPlayers} player={player} onPick={pickPlayer} />
@@ -164,12 +177,12 @@ export default function Props({ settings, update, status }) {
                 <h1 data-testid="player-name-heading" className="font-display text-3xl 2xl:text-4xl font-bold tracking-tight truncate">
                   {current?.name || "—"}
                 </h1>
-                <div className="text-xs font-mono text-slate-500 mt-1">{current ? `${current.team} · ${data.game.label} · ${data.game.date}` : ""}</div>
+                <div className="text-xs font-mono text-slate-500 mt-1">{current ? `${current.is_game ? "Moneyline · spread · total" : current.team} · ${data.game.label} · ${data.game.date}` : ""}</div>
               </div>
             </div>
           </div>
           {current ? <MarketList player={current} selected={selected} onToggle={toggle} format={format} /> :
-            <div className="py-16 text-center text-sm text-slate-500">{games.length ? "Loading…" : "No open Kalshi NBA player props right now."}</div>}
+            <div className="py-16 text-center text-sm text-slate-500">{games.length ? "Loading…" : `No open Kalshi ${sport.toUpperCase()} markets right now.`}</div>}
         </section>
         <BetSlip
           legs={legs} mode={mode} setMode={setMode} combo={combo}
@@ -177,7 +190,7 @@ export default function Props({ settings, update, status }) {
           straightOdds={straightOdds} setStraightOdds={(t, b, v) => setStraightOdds((o) => ({ ...o, [t]: { ...o[t], [b]: v } }))}
           settings={settings} update={update} format={format} remove={remove} clear={() => setLegs([])}
           live={live} onLiveQuote={getLiveQuote} liveLoading={liveLoading} kalshiKey={status?.kalshi_key}
-          quoteSize={QUOTE_SIZE}
+          quoteSize={QUOTE_SIZE} legInfo={legInfo}
         />
       </div>
     </div>

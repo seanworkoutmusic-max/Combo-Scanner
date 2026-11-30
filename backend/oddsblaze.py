@@ -17,6 +17,21 @@ MARKETS = {
     "Player Points + Assists": "PA (Points + Assists)", "Player Rebounds + Assists": "RA (Rebounds + Assists)",
     "Player Steals": "Steals", "Player Blocks": "Blocks", "Player Triple Double": "Triple Double", "Player Double Double": "Double Double",
 }
+NFL_MARKETS = {
+    "Player Passing Yards": "Passing Yards", "Player Passing Touchdowns": "Passing TDs", "Player Passing Completions": "Pass Completions",
+    "Player Passing Attempts": "Pass Attempts", "Player Interceptions Thrown": "Interceptions", "Player Rushing Yards": "Rushing Yards",
+    "Player Rushing Attempts": "Rush Attempts", "Player Receiving Yards": "Receiving Yards", "Player Receptions": "Receptions",
+    "Player Rushing + Receiving Yards": "Rush + Rec Yards", "Player Touchdowns": "Anytime TD",
+}
+LEAGUE_MARKETS = {"nba": MARKETS, "nfl": NFL_MARKETS}
+GAME_MARKETS = {"Moneyline": "Moneyline", "Point Spread": "Spread", "Total Points": "Game Total"}
+ALIAS = {"JAX": "JAC", "WSH": "WAS", "LA": "LAR"}
+
+
+def canon(t):
+    return ALIAS.get(t, t)
+
+
 _props = {}
 status = {"key_rejected": False}
 _sgp = {}
@@ -122,13 +137,14 @@ def _abbr(full):
     return next((a for a, n in TEAMS.items() if a != "BRK" and full.endswith(n)), None)
 
 
-async def _book_props(client, book, ttl=120, live=False):
-    """{(away, home): {norm_name: {"Points": {19.5: sgp}, ...}}} of Over lines for one book (pregame, or in-progress games when live)."""
-    ck = (book, live)
+async def _book_props(client, book, ttl=120, live=False, league="nba"):
+    """{(away, home): {norm_name: {"Points": {19.5: sgp}}, "game": {...}, "_prices": {(player, market, key): {"yes", "no"}}}} for one book."""
+    ck = (book, live, league)
     hit = _props.get(ck)
     if hit and time.time() - hit["t"] < (20 if live else ttl):
         return hit["games"]
-    params = {"key": os.environ["ODDSBLAZE_API_KEY"], "sportsbook": book, "league": "nba", "market": ",".join(MARKETS)}
+    markets = {**LEAGUE_MARKETS[league], **GAME_MARKETS}
+    params = {"key": os.environ["ODDSBLAZE_API_KEY"], "sportsbook": book, "league": league, "market": ",".join(markets)}
     if not live:
         params["live"] = "false"
     await _all_limit.wait()
@@ -142,17 +158,71 @@ async def _book_props(client, book, ttl=120, live=False):
         for e in r.json().get("events", []):
             if live and not e.get("live"):
                 continue
-            key = (_abbr(e["teams"]["away"]["name"]), _abbr(e["teams"]["home"]["name"]))
-            g = games.setdefault(key, {})
+            tm = e["teams"]
+            if league == "nba":
+                away, home = _abbr(tm["away"]["name"]), _abbr(tm["home"]["name"])
+            else:
+                away, home = canon(tm["away"].get("abbreviation", "")), canon(tm["home"].get("abbreviation", ""))
+            by_name = {tm["away"]["name"]: away, tm["home"]["name"]: home}
+            other = {away: home, home: away}
+            g = games.setdefault((away, home), {})
+            prices = g.setdefault("_prices", {})
             for o in e.get("odds", []):
-                sel = o.get("selection") or {}
+                sel, mk = o.get("selection") or {}, o.get("market")
+                if mk not in markets:
+                    continue
+                label, price = markets[mk], o.get("price")
+                if mk in GAME_MARKETS:
+                    team = by_name.get(sel.get("name"))
+                    if label == "Moneyline" and team:
+                        k, side, opp = team, "yes", ("game", label, other[team])
+                    elif label == "Spread" and team and sel.get("line") is not None:
+                        ln = float(sel["line"])
+                        k, side = (f"{team}|{-ln}", "yes") if ln < 0 else (f"{other[team]}|{ln}", "no")
+                        opp = None
+                    elif label == "Game Total" and sel.get("side") in ("Over", "Under"):
+                        k, side, opp = float(sel["line"]), "yes" if sel["side"] == "Over" else "no", None
+                    else:
+                        continue
+                    prices.setdefault(("game", label, k), {})[side] = price
+                    if label == "Moneyline":
+                        prices.setdefault(opp, {})["no"] = price
+                    if side == "yes" and o.get("sgp"):
+                        g.setdefault("game", {}).setdefault(label, {})[k] = o["sgp"]
+                    continue
                 name = sel.get("name") or (o.get("player") or {}).get("name")
-                if name and sel.get("side") in ("Over", "Yes") and o.get("sgp") and o["market"] in MARKETS:
-                    g.setdefault(norm_name(name), {}).setdefault(MARKETS[o["market"]], {})[sel.get("line")] = o["sgp"]
+                if not name or sel.get("side") not in ("Over", "Yes", "Under", "No"):
+                    continue
+                pk, yes = norm_name(name), sel.get("side") in ("Over", "Yes")
+                prices.setdefault((pk, label, sel.get("line")), {})["yes" if yes else "no"] = price
+                if yes and o.get("sgp"):
+                    g.setdefault(pk, {}).setdefault(label, {})[sel.get("line")] = o["sgp"]
     else:
-        logger.info("OddsBlaze %s NBA unavailable: %s", book, r.status_code)
+        logger.info("OddsBlaze %s %s unavailable: %s", book, league, r.status_code)
     _props[ck] = {"t": time.time(), "games": games}
     return games
+
+
+def _key(t):
+    return t[1] if isinstance(t, tuple) else (t - 0.5 if t is not None else None)
+
+
+async def leg_prices(away, home, legs, books=None, league="nba"):
+    """Straight odds for each leg at each book: [{book_short: {"yes": american, "no": american}}]."""
+    books = {b: s for b, s in BOOKS.items() if books is None or s in books}
+    if not configured():
+        return [{} for _ in legs]
+    async with _lock:
+        props = dict(zip(books, await asyncio.gather(*(_safe_props(_http(), b, False, league) for b in books))))
+    out = []
+    for pk, m, t in legs:
+        row = {}
+        for book, short in books.items():
+            p = props[book].get((canon(away), canon(home)), {}).get("_prices", {}).get((pk, m, _key(t)))
+            if p:
+                row[short] = p
+        out.append(row)
+    return out
 
 
 async def _price(client, book, sgps, ttl=120, gen=0):
@@ -190,9 +260,9 @@ async def _fetch_price(client, book, sgps, key):
     return price
 
 
-async def _safe_props(client, book, live):
+async def _safe_props(client, book, live, league="nba"):
     try:
-        return await _book_props(client, book, ttl=300, live=live)
+        return await _book_props(client, book, ttl=300, live=live, league=league)
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         logger.warning("OddsBlaze %s props failed: %s", book, e)
         return {}
@@ -205,7 +275,7 @@ async def warm(live=False):
             await asyncio.gather(*(_safe_props(_http(), b, live) for b in BOOKS))
 
 
-async def sgp_prices(requests, books=None, timeout=None, live=False, priority=False):
+async def sgp_prices(requests, books=None, timeout=None, live=False, priority=False, league="nba"):
     """requests: [(away, home, [(player_key, market, threshold|None), ...])] -> list of {"dk": american, "fan": american, ...}."""
     global _scan_id
     _scan_id += 1
@@ -216,12 +286,12 @@ async def sgp_prices(requests, books=None, timeout=None, live=False, priority=Fa
         return out
     client = _http()
     async with _lock:
-        props = dict(zip(books, await asyncio.gather(*(_safe_props(client, b, live) for b in books))))
+        props = dict(zip(books, await asyncio.gather(*(_safe_props(client, b, live, league) for b in books))))
     jobs = []
     for i, (away, home, legs) in enumerate(requests):
         for rank, (book, short) in enumerate(books.items()):
-            g = props[book].get((away, home), {})
-            sgps = [g.get(pk, {}).get(m, {}).get(t - 0.5 if t is not None else None) for pk, m, t in legs]
+            g = props[book].get((canon(away), canon(home)), {})
+            sgps = [g.get(pk, {}).get(m, {}).get(_key(t)) for pk, m, t in legs]
             if None not in sgps:
                 jobs.append((rank, i, short, book, sgps))
     jobs.sort(key=lambda j: j[0])  # round-robin across books so every combo gets a price before second opinions

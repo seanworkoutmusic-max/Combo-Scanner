@@ -63,4 +63,6 @@ export const kalshiComboUrl = (comboTicker, legTicker) => {
   const event = comboTicker.split("-").slice(0, 2).join("-");
   return `https://kalshi.com/markets/kxmvecrosscategory/combo/${event}?marketTicker=${comboTicker}`;
 };
-export const legOver = (l) => (l.threshold ? `Over ${l.threshold - 0.5}` : "Yes");
+// Game lines: moneyline team, spread "KC -3.5", total "Over 44.5".
+export const gameLineLabel = (l) => (l.market === "Moneyline" ? `${l.team} ML` : l.market === "Spread" ? `${l.team} -${l.line}` : `Over ${l.line}`);
+export const legOver = (l) => (l.ob_key != null ? gameLineLabel(l) : l.threshold ? `Over ${l.threshold - 0.5}` : "Yes");

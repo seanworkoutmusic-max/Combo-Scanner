@@ -29,6 +29,7 @@ import nhl  # noqa: E402
 import auth  # noqa: E402
 import kalshi_link  # noqa: E402
 import sgo  # noqa: E402
+import devig  # noqa: E402
 import pp_tracker  # noqa: E402
 import bestbook  # noqa: E402
 
@@ -143,20 +144,27 @@ async def combo(req: ComboReq):
     return {"books": [{"book": b, **v} for b, v in res.items()], "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
+async def _all_props():
+    nba, nfl = await asyncio.gather(kalshi_props.load_props(), kalshi_props.load_props(sport="nfl"))
+    return {**nba, **nfl}
+
+
 @api_router.get("/props/games")
-async def props_games():
+async def props_games(sport: str = "nba"):
+    if sport not in kalshi_props.SPORT_PROPS:
+        raise HTTPException(404, "Unknown sport")
     try:
-        g = await kalshi_props.load_props()
+        g = await kalshi_props.load_props(sport=sport)
     except httpx.HTTPError as e:
         raise HTTPException(424, f"Kalshi unavailable: {e}")
-    out = [{"code": x["code"], "date": x["date"], "teams": x["teams"], "label": x["label"], "player_count": len(x["players"])}
-           for x in g.values()]
+    out = [{"code": x["code"], "sport": sport, "date": x["date"], "teams": x["teams"], "label": x["label"], "player_count": len(x["players"])}
+           for x in g.values() if x["players"] or x["game_lines"]]
     return sorted(out, key=lambda x: (x["date"], x["code"]))
 
 
 @api_router.get("/props/players")
-async def props_players():
-    games = await kalshi_props.load_props()
+async def props_players(sport: str = "nba"):
+    games = await kalshi_props.load_props(sport=sport if sport in kalshi_props.SPORT_PROPS else "nba")
     photos = await espn.headshots()
     return [{"key": p["key"], "name": p["name"], "team": p["team"], "game": g["code"], "game_label": g["label"],
              "headshot": (photos.get(p["key"]) or {}).get("headshot")}
@@ -439,19 +447,24 @@ async def scanner_player(game: str, player: str):
 
 @api_router.get("/props/game/{code}")
 async def props_game(code: str):
-    g = (await kalshi_props.load_props()).get(code)
+    g = (await _all_props()).get(code)
     if not g:
         raise HTTPException(404, "Game not found on Kalshi")
-    asyncio.create_task(oddsblaze.warm())
+    if g["sport"] == "nba":
+        asyncio.create_task(oddsblaze.warm())
     players = []
-    photos = await espn.headshots()
+    if g["game_lines"]:
+        gl = [{"label": lbl, "lines": g["game_lines"][lbl]} for lbl in kalshi_props.GAME_ORDER if lbl in g["game_lines"]]
+        players.append({"key": "game", "name": "Game lines", "team": "", "markets": gl, "headshot": None, "is_game": True,
+                        "line_count": 10 ** 6})
+    photos = await espn.headshots() if g["sport"] == "nba" else {}
     for p in g["players"].values():
         markets = [{"label": lbl, "lines": p["markets"][lbl]} for lbl in kalshi_props.ORDER if lbl in p["markets"]]
         players.append({"key": p["key"], "name": p["name"], "team": p["team"], "markets": markets,
                         "headshot": (photos.get(p["key"]) or {}).get("headshot"),
                         "line_count": sum(len(m["lines"]) for m in markets)})
     players.sort(key=lambda p: -p["line_count"])
-    return {"game": {k: g[k] for k in ("code", "date", "teams", "label")}, "players": players,
+    return {"game": {k: g[k] for k in ("code", "sport", "date", "teams", "label")}, "players": players,
             "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
@@ -488,9 +501,8 @@ class SlipReq(BaseModel):
 
 @api_router.post("/props/slip")
 async def props_slip(req: SlipReq):
-    games = await kalshi_props.load_props()
-    by_ticker = {l["ticker"]: {**l, "player": p["name"], "team": p["team"]}
-                 for g in games.values() for p in g["players"].values() for lines in p["markets"].values() for l in lines}
+    games = await _all_props()
+    by_ticker = {l["ticker"]: {**l, "player": name, "team": team} for g, pk, name, team, l in kalshi_props.all_lines(games)}
     legs = [by_ticker.get(t) for t in req.tickers]
     return {"legs": legs, "combo": kalshi_props.find_combo(req.tickers) if len(req.tickers) > 1 else None,
             "combo_index": kalshi_props.combo_index_info(), "updated_at": datetime.now(timezone.utc).isoformat()}
@@ -504,16 +516,29 @@ async def hockey_board():
 
 @api_router.post("/props/sgp")
 async def props_sgp(req: SlipReq):
-    """Sportsbook SGP prices (OddsBlaze) for the exact legs on the slip; all legs must be from one game."""
-    games = await kalshi_props.load_props()
-    by_ticker = {l["ticker"]: (g["code"], p["key"], l["market"], l["threshold"])
-                 for g in games.values() for p in g["players"].values() for lines in p["markets"].values() for l in lines}
+    """Sportsbook SGP prices (OddsBlaze) for the slip, plus each leg's straight odds and fair chance at every book."""
+    games = await _all_props()
+    by_ticker = {l["ticker"]: (g["code"], g["sport"], kalshi_props.ob_leg(pk, l)) for g, pk, name, team, l in kalshi_props.all_lines(games)}
     legs = [by_ticker.get(t) for t in req.tickers]
     if len(legs) < 2 or None in legs or len({x[0] for x in legs}) > 1:
-        return {"prices": {}, "configured": oddsblaze.configured()}
-    code = legs[0][0]
-    prices = (await oddsblaze.sgp_prices([(code[-6:-3], code[-3:], [x[1:] for x in legs])], books={"dk", "fd", "fan", "mgm", "hr"}, timeout=25, priority=True))[0]
-    return {"prices": prices, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(), "updated_at": datetime.now(timezone.utc).isoformat()}
+        return {"prices": {}, "legs": [], "configured": oddsblaze.configured()}
+    code, sport = legs[0][0], legs[0][1]
+    away, home = games[code]["teams"]
+    books = {"dk", "fd", "fan", "mgm", "hr"}
+    obl = [x[2] for x in legs]
+    sgp, straight = await asyncio.gather(oddsblaze.sgp_prices([(away, home, obl)], books=books, timeout=25, priority=True, league=sport),
+                                         oddsblaze.leg_prices(away, home, obl, books=books, league=sport))
+    leg_out = []
+    for row in straight:
+        fairs = {}
+        for b, p in row.items():
+            y, n = p.get("yes"), p.get("no")
+            if y is not None and n is not None:
+                py, pn = devig.american_to_prob(y), devig.american_to_prob(n)
+                fairs[b] = round(py / (py + pn), 4)
+        leg_out.append({"books": row, "fair_by_book": fairs, "fair": round(sum(fairs.values()) / len(fairs), 4) if fairs else None})
+    return {"prices": sgp[0], "legs": leg_out, "pending": oddsblaze.status.get("sgp_pending", 0), "configured": oddsblaze.configured(),
+            "updated_at": datetime.now(timezone.utc).isoformat()}
 
 
 async def pp_rows(stat):

@@ -17,8 +17,8 @@ export const getGames = () => axios.get(`${API}/games`).then((r) => r.data);
 export const getScan = (game, books) =>
   axios.get(`${API}/scan`, { params: { game, books: books.join(",") } }).then((r) => r.data);
 export const postCombo = (body) => axios.post(`${API}/combo`, body).then((r) => r.data);
-export const getPropsGames = () => axios.get(`${API}/props/games`).then((r) => r.data);
-export const getPropsPlayers = () => axios.get(`${API}/props/players`).then((r) => r.data);
+export const getPropsGames = (sport = "nba") => axios.get(`${API}/props/games`, { params: { sport } }).then((r) => r.data);
+export const getPropsPlayers = (sport = "nba") => axios.get(`${API}/props/players`, { params: { sport } }).then((r) => r.data);
 export const getScannerPlayer = (game, player) => axios.get(`${API}/scanner/player`, { params: { game, player } }).then((r) => r.data);
 export const getScannerGames = () => axios.get(`${API}/scanner/games`).then((r) => r.data);
 export const getScannerBoard = (params) => axios.get(`${API}/scanner/board`, { params }).then((r) => r.data);

@@ -1,3 +1,4 @@
+import { gameLineLabel } from "../../lib/slip";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { fmtAmerican, probToAmerican } from "../../lib/ev";
@@ -18,7 +19,7 @@ const LineButton = ({ line, selected, onToggle, format }) => (
       selected ? "border-cyan-400/70 bg-cyan-400/10" : "border-slate-800 bg-slate-950/40 hover:border-slate-600"
     }`}
   >
-    <span className="text-sm text-slate-200">{line.threshold ? `${line.threshold}+` : "Yes"}</span>
+    <span className="text-sm text-slate-200">{line.ob_key != null ? gameLineLabel(line) : line.threshold ? `${line.threshold}+` : "Yes"}</span>
     <span className="font-mono text-sm font-semibold text-sky-300">
       <PriceTag p={line.yes_ask} format={format} />
     </span>
@@ -34,7 +35,7 @@ const MarketRow = ({ player, market, selected, onToggle, format }) => {
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between py-3 px-2 hover:bg-slate-800/20 transition-colors"
       >
-        <span className="text-sm font-semibold text-slate-100 text-left">{player.name} {market.label}</span>
+        <span className="text-sm font-semibold text-slate-100 text-left">{player.is_game ? market.label : `${player.name} ${market.label}`}</span>
         <span className="flex items-center gap-3 shrink-0">
           <span className="text-xs font-mono text-slate-500">{market.lines.length} {market.lines.length === 1 ? "line" : "lines"}</span>
           <span className="h-5 w-5 grid place-items-center rounded border border-slate-700">

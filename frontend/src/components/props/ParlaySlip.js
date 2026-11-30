@@ -1,5 +1,6 @@
 import { Trash2, ExternalLink } from "lucide-react";
 import { BookOdds } from "./BookOdds";
+import { ComboBreakdown } from "./ComboBreakdown";
 import { PriceTag } from "./MarketList";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { americanToProb, avg, devigOneSided, evPct, legOver, kalshiComboUrl } from "../../lib/slip";
@@ -27,7 +28,7 @@ const Leg = ({ l, format, onRemove }) => (
   </div>
 );
 
-export const ParlaySlip = ({ legs, combo, odds, setOdds, settings, format, remove, live, onLiveQuote, liveLoading, kalshiKey, quoteSize, setQuoteSize }) => {
+export const ParlaySlip = ({ legs, combo, odds, setOdds, settings, format, remove, live, onLiveQuote, liveLoading, kalshiKey, quoteSize, setQuoteSize, legInfo }) => {
   const k = kalshiParlayPrice(legs, combo, live);
   const fairs = Object.values(odds)
     .map((o) => americanToProb(o?.price))
@@ -65,6 +66,7 @@ export const ParlaySlip = ({ legs, combo, odds, setOdds, settings, format, remov
             {k.price ? <PriceTag p={k.price} format={format} /> : liveLoading ? "…" : "—"}
           </span>
         } />
+      <ComboBreakdown legs={legs} legInfo={legInfo} sgpFair={fair} kalshi={k.price} fees={settings.fees} />
     </div>
   );
 };
