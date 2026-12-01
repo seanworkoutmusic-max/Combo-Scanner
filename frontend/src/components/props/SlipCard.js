@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { PlayerPhoto } from "./PlayerPhoto";
-import { slipLink } from "../../lib/slips";
+import { payoutText, slipLink } from "../../lib/slips";
 
 const signed = (p) => `${p > 0 ? "+" : ""}${(p * 100).toFixed(1)}%`;
 const when = (s) => (s ? new Date(s).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "");
@@ -28,15 +28,15 @@ export const SlipCard = ({ s, n, open, onToggle }) => (
     <button data-testid={`slip-toggle-${n}`} onClick={onToggle} className="flex w-full items-center gap-4 px-5 py-4 text-left">
       <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
       <img src="/prizepicks.png" alt="" className="h-8 w-8 object-contain" />
-      <span className="flex-1 font-semibold text-white">3 Pick Power</span>
-      <span className="hidden sm:block font-mono text-xs text-slate-500">win {(s.win * 100).toFixed(1)}%</span>
+      <span className="flex-1 font-semibold text-white">{s.type.label}</span>
+      <span className="hidden sm:block font-mono text-xs text-slate-500">all hit {(s.win * 100).toFixed(1)}%</span>
       <span data-testid={`slip-ev-${n}`} className={`font-mono text-sm font-bold ${s.ev > 0 ? "text-emerald-400" : "text-red-400"}`}>{signed(s.ev)} EV</span>
     </button>
     {open && (
       <div className="scan-fade-in">
         {s.legs.map((l, i) => <Leg key={l.id} l={l} i={i} n={n} />)}
         <div className="flex items-center justify-between gap-3 border-t border-slate-800/70 px-5 py-3">
-          <span className="text-xs text-slate-500">Payout 3/3 · 6x</span>
+          <span data-testid={`slip-payout-${n}`} className="text-xs text-slate-500 whitespace-pre">Payout {payoutText(s.type)}</span>
           <a data-testid={`slip-open-${n}`} href={slipLink(s)} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-white text-slate-950 text-xs font-semibold hover:bg-amber-200 transition-colors">
             Open in PrizePicks <ArrowUpRight className="h-3.5 w-3.5" />

@@ -7,7 +7,7 @@ import { buildSlips, candidates } from "../lib/slips";
 import { SlipFilters } from "../components/props/SlipFilters";
 import { SlipCard } from "../components/props/SlipCard";
 
-const DEFAULTS = { minEdge: 10, side: "", stats: STATS.map(([k]) => k), noRepeat: true };
+const DEFAULTS = { minEdge: 10, side: "", type: "power-3", noRepeat: true };
 const saved = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("slip-filters")) }; } catch { return DEFAULTS; } };
 
 export default function SlipGenerator() {
@@ -25,7 +25,7 @@ export default function SlipGenerator() {
   useEffect(() => { load(); }, []);
 
   const generate = () => { setApplied(f); setOpen(0); localStorage.setItem("slip-filters", JSON.stringify(f)); };
-  const legs = useMemo(() => candidates(byStat, { ...applied, stats: STATS.filter(([k]) => applied.stats.includes(k)) }), [byStat, applied]);
+  const legs = useMemo(() => candidates(byStat, applied), [byStat, applied]);
   const slips = useMemo(() => buildSlips(legs, applied), [legs, applied]);
   const ready = !loading;
 
@@ -40,7 +40,7 @@ export default function SlipGenerator() {
             className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-slate-700 text-white hover:bg-white/[0.06] disabled:opacity-50 transition-colors">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
-          <button data-testid="slipgen-generate" onClick={generate} disabled={!f.stats.length}
+          <button data-testid="slipgen-generate" onClick={generate}
             className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-amber-200 hover:shadow-[0_0_18px_rgba(251,191,36,0.35)] disabled:opacity-50 transition-[background-color,box-shadow]">
             <Sparkles className="h-4 w-4" /> Generate slips
           </button>
@@ -54,7 +54,7 @@ export default function SlipGenerator() {
         {slips.map((s, i) => <SlipCard key={s.legs.map((l) => l.id).join()} s={s} n={i} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />)}
         {ready && !slips.length && (
           <div data-testid="slipgen-empty" className="rounded-xl border border-dashed border-slate-800 py-16 text-center text-sm text-slate-500">
-            Not enough picks pass these filters to build a 3-pick slip. Try a lower edge or more stat types.
+            Not enough picks pass these filters to build this slip. Try a lower edge or a smaller slip.
           </div>
         )}
       </div>

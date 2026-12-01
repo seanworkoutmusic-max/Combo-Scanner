@@ -1,14 +1,14 @@
 import { ArrowUpRight, X } from "lucide-react";
 
 // PrizePicks payouts: Power pays only if all hit; Flex pays by number of hits.
-const POWER = { 2: 3, 3: 6, 4: 10, 5: 20, 6: 37.5 };
-const FLEX = { 3: { 3: 3, 2: 1 }, 4: { 4: 6, 3: 1.5 }, 5: { 5: 10, 4: 2, 3: 0.4 }, 6: { 6: 25, 5: 2, 4: 0.4 } };
+export const POWER = { 2: 3, 3: 6, 4: 10, 5: 20, 6: 37.5 };
+export const FLEX = { 3: { 3: 3, 2: 1 }, 4: { 4: 6, 3: 1.5 }, 5: { 5: 10, 4: 2, 3: 0.4 }, 6: { 6: 25, 5: 2, 4: 0.4 } };
 
 // P(exactly k hits) for independent legs.
-const hitDist = (ps) => ps.reduce((d, p) => d.map((v, k) => v * (1 - p) + (k ? d[k - 1] * p : 0)).concat(d[d.length - 1] * p), [1]);
-const ev = (table, ps) => hitDist(ps).reduce((s, v, k) => s + v * (table[k] || 0), 0) - 1;
+export const hitDist = (ps) => ps.reduce((d, p) => d.map((v, k) => v * (1 - p) + (k ? d[k - 1] * p : 0)).concat(d[d.length - 1] * p), [1]);
+export const ev = (table, ps) => hitDist(ps).reduce((s, v, k) => s + v * (table[k] || 0), 0) - 1;
 // Per-leg chance that breaks even if every leg had it.
-const needs = (table, n) => {
+export const needs = (table, n) => {
   let lo = 0, hi = 1;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; ev(table, Array(n).fill(m)) > 0 ? (hi = m) : (lo = m); }
   return hi;

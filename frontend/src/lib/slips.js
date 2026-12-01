@@ -1,12 +1,22 @@
-import { edgeOf, tokenOf } from "../pages/PrizePicksFga";
+import { edgeOf, tokenOf, STATS } from "../pages/PrizePicksFga";
+import { POWER, FLEX, ev, needs } from "../components/props/PPSlip";
 
-export const POWER_3 = 6;
 const POOL = 60;
+const BEAM = 400;
 
-// Every leg that passes the filters, best win chance first.
+const mk = (kind, n) => {
+  const table = kind === "power" ? { [n]: POWER[n] } : FLEX[n];
+  return { id: `${kind}-${n}`, n, kind, table, label: `${n} Pick ${kind === "power" ? "Power" : "Flex"}`, need: needs(table, n) };
+};
+export const SLIP_TYPES = [mk("power", 2), mk("flex", 3), mk("power", 3), mk("flex", 4), mk("power", 4),
+  mk("flex", 5), mk("power", 5), mk("flex", 6), mk("power", 6)];
+export const slipType = (id) => SLIP_TYPES.find((t) => t.id === id) || SLIP_TYPES[2];
+export const payoutText = (t) => Object.entries(t.table).sort((a, b) => b[0] - a[0]).map(([k, x]) => `${k}/${t.n} · ${x}x`).join("  ");
+
+// Every leg from every market that passes the filters, best win chance first.
 export const candidates = (byStat, f) => {
   const legs = [];
-  for (const [stat, short] of f.stats) {
+  for (const [stat, short] of STATS) {
     for (const r of byStat[stat]?.rows || []) {
       const e = edgeOf(r.fanatics, r.model, f.side || "");
       const token = e && tokenOf(r, e.side);
@@ -17,28 +27,34 @@ export const candidates = (byStat, f) => {
   return legs.sort((a, b) => b.p - a.p);
 };
 
-// 3-pick power slips from the pool, ranked by EV (all three must hit, pays 6x).
-export const buildSlips = (all, { noRepeat }, limit = 25) => {
+const fits = (combo, l, noRepeat) => !combo.some((c) => c.player === l.player && (noRepeat || c.short === l.short));
+
+// Beam search over the best legs, ranked by slip EV for the chosen type.
+const search = (all, t, noRepeat) => {
   const legs = all.slice(0, POOL);
-  const out = [];
-  for (let i = 0; i < legs.length; i++)
-    for (let j = i + 1; j < legs.length; j++)
-      for (let k = j + 1; k < legs.length; k++) {
-        const s = [legs[i], legs[j], legs[k]];
-        if (new Set(s.map((l) => `${l.player}|${l.short}`)).size < 3) continue;
-        if (noRepeat && new Set(s.map((l) => l.player)).size < 3) continue;
-        const win = s[0].p * s[1].p * s[2].p;
-        out.push({ legs: s, win, ev: win * POWER_3 - 1 });
-      }
-  out.sort((a, b) => b.ev - a.ev);
-  if (!noRepeat) return out.slice(0, limit);
-  // Each player appears in only one slip: take the best slip, then the best one without any used player, and so on.
-  const used = new Set(), picked = [];
-  for (const s of out) {
-    if (picked.length >= limit) break;
-    if (s.legs.some((l) => used.has(l.player))) continue;
-    s.legs.forEach((l) => used.add(l.player));
-    picked.push(s);
+  let beam = legs.map((l, i) => ({ idx: i, legs: [l], p: l.p }));
+  for (let size = 2; size <= t.n; size++) {
+    const next = [];
+    for (const b of beam)
+      for (let i = b.idx + 1; i < legs.length; i++)
+        if (fits(b.legs, legs[i], noRepeat)) next.push({ idx: i, legs: [...b.legs, legs[i]], p: b.p * legs[i].p });
+    beam = next.sort((a, b) => b.p - a.p).slice(0, size === t.n ? Infinity : BEAM);
+  }
+  return beam.map((b) => ({ legs: b.legs, win: b.p, ev: ev(t.table, b.legs.map((l) => l.p)), type: t })).sort((a, b) => b.ev - a.ev);
+};
+
+export const buildSlips = (all, { noRepeat, type }, limit = 25) => {
+  const t = slipType(type);
+  if (!noRepeat) return search(all, t, false).slice(0, limit);
+  // Each player appears in only one slip: build the best slip, drop its players, repeat.
+  const picked = [];
+  let left = all;
+  while (picked.length < limit) {
+    const best = search(left, t, true)[0];
+    if (!best) break;
+    picked.push(best);
+    const used = new Set(best.legs.map((l) => l.player));
+    left = left.filter((l) => !used.has(l.player));
   }
   return picked;
 };
