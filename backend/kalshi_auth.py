@@ -1,3 +1,4 @@
+import re
 import asyncio
 import base64
 import os
@@ -202,6 +203,16 @@ async def _legs(client, tickers):
     return {t: _titles.get(t, []) for t in tickers}
 
 
+_STAT_ORDER = {"PTS": 0, "REB": 1, "AST": 2}
+
+
+def combo_type(legs):
+    """'Amen Thompson 6+ AST', 'Amen Thompson 6+ REB' -> '6+ REB / 6+ AST' (player-agnostic)."""
+    parts = [re.sub(r"^.*?(\d+\+.*)$", r"\1", l) for l in legs]
+    key = lambda p: (_STAT_ORDER.get(p.split()[-1], 9), p)
+    return " / ".join(sorted(parts, key=key)) if parts else "Unknown"
+
+
 async def portfolio(creds):
     """Balance plus every combo (KXMVE) settlement and open combo position on the user's Kalshi account."""
     hit = _portfolio.get(creds[0])
@@ -219,12 +230,12 @@ async def portfolio(creds):
         fee, pay = _f(s.get("fee_cost")), (s.get("revenue") or 0) / 100
         pnl = pay - cost - fee
         status = "won" if s.get("market_result") == "yes" and pay else "lost" if not pay else "partial"
-        bets.append({"ticker": s["ticker"], "legs": legs.get(s["ticker"], []), "status": status, "cost": round(cost + fee, 2),
+        bets.append({"ticker": s["ticker"], "legs": legs.get(s["ticker"], []), "type": combo_type(legs.get(s["ticker"], [])), "status": status, "cost": round(cost + fee, 2),
                      "payout": round(pay, 2), "pnl": round(pnl, 2), "contracts": _f(s.get("yes_count_fp")) or _f(s.get("no_count_fp")),
                      "time": s.get("settled_time")})
     for p in openp:
         cost = _f(p.get("market_exposure_dollars")) or _f(p.get("total_traded_dollars"))
-        bets.append({"ticker": p["ticker"], "legs": legs.get(p["ticker"], []), "status": "open", "cost": round(cost, 2),
+        bets.append({"ticker": p["ticker"], "legs": legs.get(p["ticker"], []), "type": combo_type(legs.get(p["ticker"], [])), "status": "open", "cost": round(cost, 2),
                      "payout": None, "pnl": None, "contracts": abs(_f(p.get("position_fp"))), "time": p.get("last_updated_ts")})
     done = [b for b in bets if b["status"] != "open"]
     staked, pnl = sum(b["cost"] for b in done), sum(b["pnl"] for b in done)

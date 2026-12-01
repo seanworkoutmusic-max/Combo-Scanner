@@ -1,0 +1,47 @@
+{
+  "summary": "Tested the Kalshi combo tool (Parlay Builder at /parlay; /props does not exist as a route) for NFL and NBA, backend and frontend. Backend: 16/16 pytest pass. /props/games?sport=nfl returned 15 games, each tagged sport=nfl and sorted by date, including 26DEC03KCLAR. sport=mlb returns 404 and the default sport is NBA. /props/game/{code} returns players[0] = {key:'game', is_game:true} with markets Moneyline, Spread, Game Total. Spread ob_key works out right (KC4 gives 'KC|3.5') and total 45 gives ob_key 44.5. /props/sgp with KC ML + Over 44.5 returned prices {dk:+226, fan:+245, mgm:+225} and legs with books, fair_by_book and fair for all 5 books. Kyren Williams rush 20+ + KC ML returned dk -105. A cross-game slip or an unknown ticker returns empty. /props/kalshi-quote on NFL legs returned 200 with yes_price 0.261. Frontend: the NBA/NFL switch works and the choice persists in localStorage across reloads. NFL chips show ESPN NFL logos. 'Game lines' is listed first, then the NFL players. Line labels read 'KC ML', 'KC -3.5', 'Over 44.5'. A leg from a different game is blocked with the toast 'Same-game combos only'. The 2+ leg slip shows the book rows, the Kalshi EV badge and the Full breakdown card with every testid present, and the numbers check out. NBA game lines show up and combine with player props (the API priced BOS ML + Tatum 30+ at dk +218, fan +220, mgm +175, hr +207). No 1-click Bet button was added. The 390px mobile layout does not overflow. Two real bugs found: (1) the sport switch can show the wrong sport's games because a slow response from the previous sport overwrites the new one; (2) the 'replace same market' guard does not work for game lines, so KC ML + LAR ML can sit in the slip together and get a bogus EV.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "server._all_props", "issue": "{**nba, **nfl} merges both sports by game code. NBA and NFL share many abbreviations (ATL, CHI, CLE, DAL, DEN, DET, HOU, IND, MIA, MIN, PHI, LAC, WAS), so an NBA and NFL game with the same date and teams would collide and the NFL one would hide the NBA one. No collision exists today. Key by (sport, code), or look the game up by its ticker prefix."},
+      {"endpoint": "/api/props/players?sport=nfl", "issue": "Calls espn.headshots(), which is NBA only, so NFL players never get photos. The list falls back to initials."},
+      {"endpoint": "/api/props/kalshi-quote", "issue": "For contradictory legs (KC ML + LAR ML), Kalshi's raw 400 JSON ('conflicting_leg_outcomes ...') is passed through as a 424 and shown verbatim in a toast. Map it to a friendly message."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Props.js sport effect (getPropsGames/getPropsPlayers)", "issue": "Race condition, reproduced deterministically by delaying the sport=nba response by 4s. If you click NFL before the NBA games response returns, the late NBA response overwrites the NFL games, and the screen stays on NFL tab + NBA chips/players. The same applies to allPlayers (search) and the getPropsGame(game) effect. There is no stale-response guard. Fix: let alive=true; ...then(g => alive && ...); return () => { alive = false }.", "selector": "[data-testid=sport-nfl], [data-testid^=game-chip-]", "priority": "HIGH"},
+      {"component": "Props.js toggle() same-market replace for game lines", "issue": "toggle() stores player = data.game.label ('KC vs LAR'), but refreshSlip then merges /props/slip legs, which overwrite player with the Kalshi yes_sub_title ('Kansas City'). The check legs.find(l => l.player === who && l.market === line.market) never matches after that. Result: KC ML and LAR ML (mutually exclusive) were both added (toast 'Added KC vs LAR Moneyline'). The breakdown then shows 'Legs multiplied' 24.8% and the Kalshi estimate 25.3% for a combo that can never win, and the auto Kalshi quote fails. Fix: match on game + market for game lines (e.g. l.ob_key != null && same game code && same market), or keep a stable group key not overwritten by the slip refresh. Also consider blocking KC -x + LAR -y spreads.", "selector": "[data-testid=line-btn-KXNFLGAME-26DEC03KCLAR-LAR]", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "SGP pricing after several slip changes", "issue": "The NBA BOS ML + Tatum 30+ slip showed '—' for every book and no Full breakdown after 10s; the API priced it shortly after. This is the rate-limit queue plus the 25s timeout and one 10s retry. There is no loading or pending indicator, so it looks like 'no books price this'. Show a 'pricing…' state while postSgp is in flight or pending > 0.", "affected_selectors": ["[data-testid^=parlay-sgp-]", "[data-testid=combo-breakdown]"]}
+    ],
+    "design_issues": [
+      {"screen": "Parlay slip / Full breakdown, game-line legs", "issues": ["Leg titles repeat themselves after the slip refresh: 'KC ML · Kansas City Moneyline', 'Over 44.5 · Over 44.5 points Game Total', 'KC -3.5 · Kansas City wins by over 3.5 points Spread' (truncated)", "Avatar initials for game-line legs are odd: 'O4' for Over 44.5, 'B' for Boston. Use a team logo or a market icon instead"]},
+      {"screen": "Full breakdown vs slip", "issues": ["When the fees toggle is on, the slip and the Kalshi book row show fee-inclusive odds (KC ML -131, parlay +262 / +180), but the breakdown shows raw prices (Kalshi -122, Kalshi price +280 / +193). The same leg shows two different Kalshi odds, so label one of them or make them consistent"]},
+      {"screen": "Bet on Kalshi link (NFL)", "issues": ["kalshiGameUrl only knows NBA nicknames. When there is no live quote ticker, NFL slips fall back to https://kalshi.com/combos/basketball/nba"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_combo_nfl_api.py", "/app/test_reports/pytest/combo_nfl.xml"],
+  "action_items": [
+    "Add stale-response guards (cancel flag) to the sport and game effects in Props.js so a late NBA response can't overwrite NFL games, players or search",
+    "Fix the same-market replace or conflict check for game lines: it compares l.player against data.game.label, but /props/slip overwrites player with yes_sub_title. Block or replace opposite moneylines and conflicting spreads",
+    "Show a pricing/loading state for sportsbook SGP rows and the breakdown while postSgp is pending",
+    "Clean up game-line leg titles (avoid 'KC ML · Kansas City Moneyline') and avatars",
+    "Make Kalshi odds in the breakdown consistent with the slip's fee display, or label them as raw",
+    "Optional: key _all_props by sport to avoid NBA/NFL code collisions; NFL fallback URL in kalshiGameUrl; friendly message for Kalshi conflicting_leg_outcomes"
+  ],
+  "critical_code_review_comments": [
+    "Props.js useEffect([sport]) and useEffect([game]) have no cleanup: classic out-of-order response bug (confirmed)",
+    "MarketRow open state is keyed by market label and survives a game change. Moneyline stays expanded on the next game, so clicking it collapses it. Minor UX",
+    "BetSlip.js defines a Settings component (hold %, fee toggle) that is never rendered, so it is dead code. The fee toggle is not reachable from the builder slip",
+    "kalshi_props.PREFIXES only includes NBA player-prop series, so the combo index never matches NFL or game-line combos and the 'exact' combo source never applies to them. This is fine because the live RFQ covers it, but be aware",
+    "Leg fair only uses books with both sides. Yes-only alt lines (e.g. Kyren Williams 20+ rush) depend on one book (HR). Consider showing how many books the fair uses"
+  ],
+  "updated_files": ["/app/backend/tests/test_combo_nfl_api.py"],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "~80% (core flows pass; 2 HIGH logic bugs: sport-switch race, game-line conflict guard)"},
+  "seed_data_creation": "None. No DB writes; only read-only Kalshi/OddsBlaze calls and one Kalshi RFQ quote (no order placed).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Builder route is /parlay (tab 'props'). Each browser_automation call is a fresh context, so localStorage does not carry over between calls. To reproduce the race, page.route a 4s delay on '**/api/props/games*sport=nba' and click sport-nfl right away. Each MarketRow is collapsed by default, but its open state carries across games. Check whether line-btn-* exist before clicking market-row-*. Run with: pytest tests/test_combo_nfl_api.py -n0 (uses 26DEC03KCLAR / 26NOV30BOSDAL; skips if closed). Keep OddsBlaze slip changes to 10/min or fewer."
+}

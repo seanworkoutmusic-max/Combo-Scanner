@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getKalshiPortfolio, errMsg } from "../lib/api";
 import { useApp } from "../lib/appContext";
+import { ComboTypeTable, groupByType } from "../components/props/ComboTypeTable";
 
 const money = (v, sign) => `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const tone = (v) => (v > 0 ? "text-emerald-400" : v < 0 ? "text-red-400" : "text-white");
@@ -54,10 +55,13 @@ export default function KalshiPortfolio() {
   };
   useEffect(() => { if (linked) load(); }, [linked]);
 
-  const points = useMemo(() => curve(data?.bets || [], range), [data, range]);
+  const [ctype, setCtype] = useState(null);
+  const typed = useMemo(() => (data?.bets || []).filter((b) => !ctype || b.type === ctype), [data, ctype]);
+  const points = useMemo(() => curve(typed, range), [typed, range]);
   const rangePnl = points.length ? points[points.length - 1].pnl : 0; // eslint-disable-line
-  const list = (data?.bets || []).filter((b) => filter === "all" || b.status === filter);
-  const s = data?.summary;
+  const list = typed.filter((b) => filter === "all" || b.status === filter);
+  const t = ctype ? groupByType(typed)[0] : null;
+  const s = t ? { ...data.summary, won: t.won, lost: t.lost, partial: t.partial, open: t.open, trades: t.count, staked: +t.staked.toFixed(2), pnl: +t.pnl.toFixed(2), roi: t.roi } : data?.summary;
 
   if (!linked) {
     return (
@@ -75,7 +79,7 @@ export default function KalshiPortfolio() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <h1 data-testid="kp-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-          <img src="/kalshi.png" alt="" className="h-8 w-8 rounded-md" /> Kalshi
+          <img src="/kalshi.png" alt="" className="h-8 w-8 rounded-md" /> Performance
         </h1>
         <button data-testid="kp-refresh-btn" onClick={load} disabled={loading}
           className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
@@ -94,10 +98,12 @@ export default function KalshiPortfolio() {
             <div className="text-xs font-normal text-slate-500 mt-0.5">{s.trades} combos{s.open ? ` · ${s.open} open` : ""}{s.partial ? " · W-L-partial" : ""}</div></Card>
         </div>
 
+        <ComboTypeTable bets={data.bets} selected={ctype} onSelect={(v) => { setCtype(v); setShown(50); }} />
+
         <div data-testid="kp-chart" className="rounded-xl border border-slate-800 bg-[#121212] p-5">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs text-slate-400">{range ? `${range}-day performance` : "All-time performance"}</div>
+              <div className="text-xs text-slate-400">{range ? `${range}-day performance` : "All-time performance"}{ctype ? ` · ${ctype}` : ""}</div>
               <div data-testid="kp-range-pnl" className={`font-mono text-2xl font-bold ${tone(rangePnl)}`}>{money(rangePnl, true)}</div>
             </div>
             <div className="flex items-center gap-5">
@@ -127,7 +133,7 @@ export default function KalshiPortfolio() {
 
         <div className="rounded-xl border border-slate-800 bg-[#121212] overflow-x-auto">
           <div className="flex items-center justify-between px-4 pt-4">
-            <span className="text-sm font-bold text-white">Combo history</span>
+            <span className="text-sm font-bold text-white">Combo history{ctype ? <span className="text-slate-400 font-semibold"> · {ctype}</span> : ""}</span>
             <div className="flex items-center gap-5">
               {["all", "won", "lost", "partial", "open"].map((f) => (
                 <button key={f} data-testid={`kp-filter-${f}`} onClick={() => { setFilter(f); setShown(50); }}

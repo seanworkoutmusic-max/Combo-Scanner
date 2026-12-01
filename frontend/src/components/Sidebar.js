@@ -9,7 +9,7 @@ const TABS = [
   { id: "scanner", label: "SGP Scanner", testid: "nav-tab-scanner", icon: Search },
   { id: "props", label: "Parlay Builder", testid: "nav-tab-props", icon: Layers },
   { id: "fga", label: "Optimizer", testid: "nav-tab-fga", icon: PrizePicksIcon },
-  { id: "portfolio", label: "Kalshi", testid: "nav-tab-portfolio", icon: KalshiIcon },
+  { id: "portfolio", label: "Performance", testid: "nav-tab-portfolio", icon: KalshiIcon },
 ];
 const ACCOUNT = { id: "account", label: "Account", testid: "nav-tab-account", icon: UserRound };
 

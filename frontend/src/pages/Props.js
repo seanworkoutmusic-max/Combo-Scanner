@@ -76,19 +76,24 @@ export default function Props({ settings, update, status }) {
   const pending = useRef(null);
 
   useEffect(() => {
-    setGames([]); setData(null); setPlayer(null);
-    getPropsGames(sport).then((g) => { setGames(g); setGame(g[0]?.code || null); }).catch((e) => toast.error(errMsg(e)));
-    getPropsPlayers(sport).then(setAllPlayers).catch(() => {});
+    let alive = true;  // ignore late responses from the previous sport
+    setGames([]); setData(null); setPlayer(null); setGame(null);
+    getPropsGames(sport).then((g) => { if (alive) { setGames(g); setGame(g[0]?.code || null); } }).catch((e) => alive && toast.error(errMsg(e)));
+    getPropsPlayers(sport).then((p) => alive && setAllPlayers(p)).catch(() => {});
+    return () => { alive = false; };
   }, [sport]);
 
   useEffect(() => {
     if (!game) return;
+    let alive = true;
     getPropsGame(game).then((d) => {
+      if (!alive) return;
       setData(d);
       const want = pending.current && d.players.find((p) => p.key === pending.current);
       pending.current = null;
       setPlayer(want ? want.key : d.players[0]?.key || null);
-    }).catch((e) => toast.error(errMsg(e)));
+    }).catch((e) => alive && toast.error(errMsg(e)));
+    return () => { alive = false; };
   }, [game]);
 
   const pickPlayer = (p) => {
@@ -135,7 +140,8 @@ export default function Props({ settings, update, status }) {
     if (selected.has(line.ticker)) return setLegs(legs.filter((l) => l.ticker !== line.ticker));
     const who = current.is_game ? data.game.label : current.name;
     if (legs.length && legs[0].ticker.split("-")[1] !== line.ticker.split("-")[1]) return toast.error("Same-game combos only: clear the slip to switch games");
-    const same = legs.find((l) => l.player === who && l.market === line.market);
+    // Game lines in the same market overlap or contradict (KC ML + LAR ML), so keep one per market.
+    const same = legs.find((l) => l.market === line.market && (line.ob_key != null ? l.ob_key != null : l.player === who));
     if (same) toast.info(`Replaced ${same.threshold ? `${same.threshold}+` : ""} ${line.market}: lines in the same market overlap`);
     else toast.success(`Added ${who} ${line.threshold ? `${line.threshold}+ ` : ""}${line.market}`, { duration: 1500 });
     setLegs([...legs.filter((l) => l !== same), { ...line, player: who, team: line.team || current.team, headshot: current.headshot }]);
