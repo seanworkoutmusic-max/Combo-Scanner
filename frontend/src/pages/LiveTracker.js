@@ -118,10 +118,6 @@ export default function LiveTracker() {
           <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
             <Crosshair data-testid="live-tracker-logo" className="h-8 w-8 text-white" /> In-Game Tracker
           </h1>
-          <p className="text-sm text-slate-400 mt-1">Every player in games in progress, ranked by % done toward your bet's legs (or 10 rebounds + 10 assists if you have no bet on them).</p>
-          <p data-testid="live-updated" className="text-sm font-semibold text-white mt-1">
-            {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · refreshes every 30 seconds` : "Loading live box scores…"}
-          </p>
         </div>
         <div className="flex items-center gap-3">
         <button data-testid="live-refresh-btn" onClick={load} disabled={loading}

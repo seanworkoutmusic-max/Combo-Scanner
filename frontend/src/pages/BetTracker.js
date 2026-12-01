@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ClipboardList, ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
 import { getBets, gradeBets, deleteBet, errMsg } from "../lib/api";
 import { kalshiComboUrl } from "../lib/slip";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
@@ -115,9 +115,8 @@ export default function BetTracker() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            <ClipboardList className="h-8 w-8 text-white" /> Your Bets
+            Bet Tracker
           </h1>
-          <p className="text-sm text-slate-400 mt-1">Today's combos you added with + on the TD Scanner, locked at the Kalshi price and EV from the moment you added it. Resets each day at 6am ET.</p>
         </div>
         <div className="flex items-center gap-3">
         <button data-testid="bet-share-btn" onClick={onShare}
@@ -164,7 +163,6 @@ export default function BetTracker() {
           <div data-testid="bet-empty" className="py-16 text-center text-sm text-slate-500">No bets tracked yet. Tap + next to a player on the TD Scanner to add one.</div>
         )}
       </div>
-      <p className="text-xs text-slate-500">Pending bets update from live ESPN box scores when you open this page or press Grade from ESPN. A bet is Won as soon as every leg hits (even mid-game), Lost if a leg misses at the final, and Void if the player didn't play. Profit uses the locked Kalshi price before fees.</p>
     </div>
   );
 }
