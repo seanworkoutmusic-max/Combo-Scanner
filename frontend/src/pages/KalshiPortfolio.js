@@ -93,7 +93,7 @@ export default function KalshiPortfolio() {
             <div className="text-xs font-normal text-slate-500 mt-0.5">+ {money(data.portfolio_value)} in positions</div></Card>
           <Card label="Combos profit / loss" testid="kp-pnl"><span className={tone(s.pnl)}>{money(s.pnl, true)}</span>
             <div className="text-xs font-normal text-slate-500 mt-0.5">on {money(s.staked)} staked</div></Card>
-          <Card label="ROI" testid="kp-roi"><span className={tone(s.roi)}>{s.roi > 0 ? "+" : ""}{(s.roi * 100).toFixed(1)}%</span></Card>
+          <Card label="ROI" testid="kp-roi"><span className={tone(s.roi)}>{s.roi > 0 ? "+" : s.roi < 0 ? "−" : ""}{Math.abs(s.roi * 100).toFixed(1)}%</span></Card>
           <Card label="Record" testid="kp-record"><span className="text-white">{s.won}-{s.lost}{s.partial ? `-${s.partial}` : ""}</span>
             <div className="text-xs font-normal text-slate-500 mt-0.5">{s.trades} combos{s.open ? ` · ${s.open} open` : ""}{s.partial ? " · W-L-partial" : ""}</div></Card>
         </div>

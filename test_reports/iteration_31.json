@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the Performance page (/portfolio) and the two Parlay Builder fixes, backend and frontend, signed in as the owner session tmp_perf_test. Read-only: no bets were placed and no data was created. Backend: 7/7 pytest pass. GET /api/kalshi/portfolio returns 709 bets, every one with a 'type' field. There are 23 types, the biggest being '6+ REB / 6+ AST' (504), then '8+ REB / 8+ AST' (57) and '10+ PTS / 6+ REB' (29). The per-type P/L adds up to the summary P/L. Each type matches combo_type(legs). A request without a token gets 401. Frontend: the nav tab and title both read 'Performance'. The 4 cards render, and the kp-types table lists 23 rows with columns Combo, Combos, Record, Hit %, Staked, P/L, ROI. Open combos show as '504 · 8 open'. All 7 sort headers sort the table, and a second click flips the direction with the arrow icon switching up/down. Default sort is Combos, descending. Clicking row '8+ REB / 8+ AST' filters the cards (P/L −$155.54 on $156.35 staked, ROI −99.5%, record 0-56-1, 57 combos), which matches the row exactly. The chart header and Combo history header show '· 8+ REB / 8+ AST'. History shows only 8+/8+ combos. Range 7D/30D/All gives $0.00, −$127.43 and −$155.54, and All matches the type P/L. History filters won/lost/partial/open give 0/50+/1/0 rows, with an empty state where nothing matches. Clicking the row again resets, and so does 'Show all combos' (kp-type-clear). No page errors. Bug fix 1 (stale sport responses): with the NBA games/players responses delayed by 5s, clicking NFL still left NFL chips and players showing after the late NBA response came back. A rapid NBA→NFL→NBA switch also ends on NBA chips. Fixed. Bug fix 2 (same-market game lines): KC ML then LAR ML leaves only LAR ML, with the toast 'Replaced Moneyline: lines in the same market overlap'. Spread KC2 then KC4 leaves only KC4, and total 36 then 39 leaves only 39, each with a 'Replaced' toast. Kyren 20+ then 25+ rushing yards replaces. Blake Corum 40+ rushing yards is added alongside Kyren's leg (different player, so no replace). After the server merged leg data, swapping back to KC ML still replaced LAR ML, and clicking a selected line removes it. Fixed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "kalshi_auth.combo_type", "issue": "A two-player combo becomes '10+ REB / 10+ REB / 10+ AST / 10+ AST', and a combo with a game line keeps the raw label ('... / Cleveland wins by over 26.5 points'). That works, but the labels are noisy. Consider collapsing repeats (e.g. '2× 10+ REB / 10+ AST') and labelling game lines as 'Spread' / 'ML' / 'Total'."},
+      {"endpoint": "/api/props/kalshi-quote (carry-over from iteration 30)", "issue": "Legs that contradict across markets (LAR ML + KC -3.5) can still be added. The UI then shows Kalshi's raw 400 JSON in a toast: 'Kalshi POST /multivariate_event_collections/... failed (400): {\"error\":{\"code\":\"conflicting_leg_outcomes\"...'. Map this to a friendly message."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ComboTypeTable sort 'type'", "issue": "Uses plain localeCompare, so sorting A→Z gives '10+ PTS...' before '4+ REB', '6+ REB' and '8+ REB'. The user asked to sort combos like 6 and 6, 8 and 8, so this ordering is counter-intuitive. Use a.localeCompare(b, undefined, {numeric: true}).", "selector": "[data-testid=kp-type-sort-type]", "priority": "LOW"},
+      {"component": "ComboTypeTable sort 'record'", "issue": "Sorts by wins only (record = g.won), so ties such as 4-25 vs 4-16-2 have no secondary key. Acceptable, but a tiebreak on hit % or losses would be clearer.", "selector": "[data-testid=kp-type-sort-record]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Performance", "issues": ["Negative ROI uses an ASCII hyphen ('-99.5%') while money uses a Unicode minus ('−$155.54'), so the two are inconsistent", "The selected combo row is only lightly highlighted (bg-white/[0.07]) and is easy to miss in a 23-row table; a left accent or bold border would help"]},
+      {"screen": "Parlay Builder slip", "issues": ["Game-line leg titles repeat themselves, e.g. 'KC -3.5 · Kansas City wins by over 3.5 points'"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_perf_combo_types_api.py", "/app/test_reports/pytest/pytest_results_iter31.xml"],
+  "action_items": [
+    "Optional: natural/numeric sort for the Combo column (localeCompare with {numeric: true})",
+    "Optional: show a friendly message for Kalshi conflicting_leg_outcomes instead of the raw JSON toast (carry-over from iteration 30)",
+    "Optional: make the ROI minus sign consistent (Unicode minus, matching the money values)"
+  ],
+  "critical_code_review_comments": [
+    "KalshiPortfolio.js: with a type selected, the cards are built from groupByType(typed)[0], which is correct because typed holds one type only. Hit % in the table leaves partials out of the denominator. That is fine, but it isn't documented in the UI.",
+    "Props.js toggle(): the same-market check relies on ob_key being set only on game lines (verified in kalshi_props.py:59), so it is correct today. If player props ever gain an ob_key, players in the same market would replace each other.",
+    "MarketRow open state is keyed by market label, so expanded sections carry over between players. Minor."
+  ],
+  "updated_files": ["/app/backend/tests/test_perf_combo_types_api.py"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "None. Read-only. The test slip was built in localStorage only and then cleared; no bets were placed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Owner session: cookie session_token=tmp_perf_test (or Bearer). /portfolio has about 709 combos across 23 types; the data is cached for 60s server-side and changes as combos settle. The Parlay Builder market sections are collapsed by default: click market-row-{moneyline|spread|game-total|rushing-yards} before the line-btn-* buttons. Player list testids are player-item-{name-with-dashes}; game lines are player-item-game. NFL test game: 26DEC03KCLAR."
+}

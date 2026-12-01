@@ -208,9 +208,15 @@ _STAT_ORDER = {"PTS": 0, "REB": 1, "AST": 2}
 
 def combo_type(legs):
     """'Amen Thompson 6+ AST', 'Amen Thompson 6+ REB' -> '6+ REB / 6+ AST' (player-agnostic)."""
-    parts = [re.sub(r"^.*?(\d+\+.*)$", r"\1", l) for l in legs]
+    parts = []
+    for l in legs:
+        m = re.search(r"(\d+\+.*)$", l)
+        parts.append(m.group(1) if m else "Spread" if "wins by" in l else "Total" if "points" in l.lower() else "ML" if l.endswith("wins") or " wins" in l else l)
     key = lambda p: (_STAT_ORDER.get(p.split()[-1], 9), p)
-    return " / ".join(sorted(parts, key=key)) if parts else "Unknown"
+    counts = {}
+    for p in parts:
+        counts[p] = counts.get(p, 0) + 1
+    return " / ".join(f"{n}× {p}" if n > 1 else p for p, n in sorted(counts.items(), key=lambda x: key(x[0]))) if parts else "Unknown"
 
 
 async def portfolio(creds):

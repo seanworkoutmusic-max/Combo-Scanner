@@ -18,7 +18,7 @@ const Leg = ({ l, format, onRemove }) => (
   <div data-testid={`parlay-leg-${l.ticker}`} className="flex items-center justify-between gap-3 py-2.5 border-b border-slate-800/60 last:border-0">
     <PlayerPhoto src={l.headshot} name={l.player} size={30} />
     <div className="min-w-0 flex-1">
-      <div className="text-sm font-semibold text-slate-100 truncate">{legOver(l)} · {l.player} {l.market}</div>
+      <div className="text-sm font-semibold text-slate-100 truncate">{l.ob_key != null ? `${legOver(l)} · ${l.market}` : `${legOver(l)} · ${l.player} ${l.market}`}</div>
       <div className="text-[11px] font-mono text-slate-500">{l.team}{l.threshold ? ` · ${l.threshold}+` : ""}</div>
     </div>
     <div className="flex items-center gap-3 shrink-0">

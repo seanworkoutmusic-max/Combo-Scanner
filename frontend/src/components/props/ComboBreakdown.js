@@ -31,7 +31,7 @@ export const ComboBreakdown = ({ legs, legInfo, sgpFair, kalshi, fees }) => {
           return (
             <div key={l.ticker} data-testid={`breakdown-leg-${i}`} className="py-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-slate-100 truncate">{legOver(l)} · {l.player} {l.market}</span>
+                <span className="text-sm text-slate-100 truncate">{l.ob_key != null ? `${legOver(l)} · ${l.market}` : `${legOver(l)} · ${l.player} ${l.market}`}</span>
                 <span className="shrink-0 text-right">
                   <span className="font-mono text-sm font-semibold text-white">{pct(info.fair)}</span>
                   <span className="ml-1.5 font-mono text-xs text-slate-500">{odds(info.fair)}</span>

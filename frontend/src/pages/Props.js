@@ -158,7 +158,8 @@ export default function Props({ settings, update, status }) {
       setLive(r);
       if (!r.yes_price) toast.info("No Kalshi market maker quoted this combo right now");
     } catch (e) {
-      toast.error(errMsg(e));
+      const m = errMsg(e);
+      toast.error(m.includes("conflicting_leg_outcomes") ? "Kalshi won't combine these legs: they contradict each other" : m);
     } finally {
       setLiveLoading(false);
     }

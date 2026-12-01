@@ -23,7 +23,7 @@ export const ComboTypeTable = ({ bets, selected, onSelect }) => {
   const [sort, setSort] = useState(["count", -1]);
   const rows = useMemo(() => groupByType(bets).sort((a, b) => {
     const [k, dir] = sort;
-    return (typeof a[k] === "string" ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir;
+    return (typeof a[k] === "string" ? a[k].localeCompare(b[k], undefined, { numeric: true }) : a[k] - b[k] || a.hit - b.hit) * dir;
   }), [bets, sort]);
   const click = (k) => setSort(([c, d]) => [k, c === k ? -d : k === "type" ? 1 : -1]);
   return (
@@ -47,14 +47,14 @@ export const ComboTypeTable = ({ bets, selected, onSelect }) => {
         <tbody>
           {rows.map((g, i) => (
             <tr key={g.type} data-testid={`kp-type-row-${i}`} onClick={() => onSelect(selected === g.type ? null : g.type)}
-              className={`border-t border-slate-800/70 cursor-pointer transition-colors ${selected === g.type ? "bg-white/[0.07]" : "hover:bg-white/[0.03]"}`}>
+              className={`border-t border-slate-800/70 cursor-pointer transition-colors ${selected === g.type ? "bg-white/[0.08] shadow-[inset_3px_0_0_#fff]" : "hover:bg-white/[0.03]"}`}>
               <td className="py-2.5 px-4 text-sm font-semibold text-white whitespace-nowrap">{g.type}</td>
               <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{g.count}{g.open ? <span className="text-sky-300"> · {g.open} open</span> : ""}</td>
               <td className="py-2.5 px-4 text-right font-mono text-sm text-white">{g.won}-{g.lost}{g.partial ? `-${g.partial}` : ""}</td>
               <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">{(g.hit * 100).toFixed(1)}%</td>
               <td className="py-2.5 px-4 text-right font-mono text-sm text-slate-300">${g.staked.toFixed(2)}</td>
               <td className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${tone(g.pnl)}`}>{money(g.pnl)}</td>
-              <td className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${tone(g.roi)}`}>{g.roi > 0 ? "+" : ""}{(g.roi * 100).toFixed(1)}%</td>
+              <td className={`py-2.5 px-4 text-right font-mono text-sm font-bold ${tone(g.roi)}`}>{g.roi > 0 ? "+" : g.roi < 0 ? "−" : ""}{Math.abs(g.roi * 100).toFixed(1)}%</td>
             </tr>
           ))}
         </tbody>
