@@ -1,7 +1,7 @@
 import { edgeOf, tokenOf } from "../pages/PrizePicksFga";
 
 export const POWER_3 = 6;
-const POOL = 45;
+const POOL = 60;
 
 // Every leg that passes the filters, best win chance first.
 export const candidates = (byStat, f) => {
@@ -17,7 +17,7 @@ export const candidates = (byStat, f) => {
   return legs.sort((a, b) => b.p - a.p);
 };
 
-// All 3-pick power slips from the pool, ranked by EV (all three must hit, pays 6x).
+// 3-pick power slips from the pool, ranked by EV (all three must hit, pays 6x).
 export const buildSlips = (all, { noRepeat }, limit = 25) => {
   const legs = all.slice(0, POOL);
   const out = [];
@@ -30,7 +30,17 @@ export const buildSlips = (all, { noRepeat }, limit = 25) => {
         const win = s[0].p * s[1].p * s[2].p;
         out.push({ legs: s, win, ev: win * POWER_3 - 1 });
       }
-  return out.sort((a, b) => b.ev - a.ev).slice(0, limit);
+  out.sort((a, b) => b.ev - a.ev);
+  if (!noRepeat) return out.slice(0, limit);
+  // Each player appears in only one slip: take the best slip, then the best one without any used player, and so on.
+  const used = new Set(), picked = [];
+  for (const s of out) {
+    if (picked.length >= limit) break;
+    if (s.legs.some((l) => used.has(l.player))) continue;
+    s.legs.forEach((l) => used.add(l.player));
+    picked.push(s);
+  }
+  return picked;
 };
 
 export const slipLink = (s) => `https://app.prizepicks.com/?projections=${s.legs.map((l) => l.token).join(",")}`;

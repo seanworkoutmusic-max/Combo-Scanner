@@ -27,7 +27,7 @@ export default function SlipGenerator() {
   const generate = () => { setApplied(f); setOpen(0); localStorage.setItem("slip-filters", JSON.stringify(f)); };
   const legs = useMemo(() => candidates(byStat, { ...applied, stats: STATS.filter(([k]) => applied.stats.includes(k)) }), [byStat, applied]);
   const slips = useMemo(() => buildSlips(legs, applied), [legs, applied]);
-  const ready = STATS.every(([k]) => byStat[k]);
+  const ready = !loading;
 
   return (
     <div className="space-y-5">

@@ -154,3 +154,6 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Parlay Builder (Nov 30): NBA/NFL switch, NFL props (KXNFL* series) + game lines (Moneyline/Spread/Game Total, both sports) as "Game lines" pseudo-player; OddsBlaze league param + game markets + leg_prices; /props/sgp returns legs fair; ComboBreakdown card (per-leg fair, legs multiplied, books parlay fair, correlation boost, EV both ways). Stale sport responses ignored; game-line legs one per market. Tested iteration_30/31.
 - Performance page (sidebar "Performance" = /portfolio Kalshi account): "Performance by combo" sortable table by combo type (kalshi_auth.combo_type), clicking filters cards/chart/history. Tested iteration_31.
 - SGP Scanner loading: white line traces around the scan box (SVG rect .scan-trace, index.css keyframes).
+- Slip Generator (/slips, own sidebar tab): 3-pick PrizePicks Power slips from Optimizer picks; filters min edge, side (mixed/overs/unders), stat types, no repeat players (player used in only one slip across all slips); ranked by EV (win x 6 - 1); Open in PrizePicks link. Tested iteration_32.
+- Parlay Builder: no game lines, books DK + Fanatics only; NFL headshots via espn.nfl_headshots; NBA/NFL league logos.
+- Bet Tracker tab restored (/bets, /live); Performance moved into Account page.

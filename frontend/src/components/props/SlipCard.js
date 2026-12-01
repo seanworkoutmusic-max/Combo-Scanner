@@ -6,8 +6,8 @@ const signed = (p) => `${p > 0 ? "+" : ""}${(p * 100).toFixed(1)}%`;
 const when = (s) => (s ? new Date(s).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "");
 
 const Leg = ({ l, i, n }) => (
-  <div data-testid={`slip-${n}-leg-${i}`} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_70px_70px] items-center gap-4 px-5 py-3 border-t border-slate-800/70">
-    <div className="flex items-center gap-3 min-w-0">
+  <div data-testid={`slip-${n}-leg-${i}`} className="grid grid-cols-[minmax(0,1fr)_56px_60px] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_70px_70px] items-center gap-x-3 sm:gap-4 px-4 sm:px-5 py-3 border-t border-slate-800/70">
+    <div className="hidden sm:flex items-center gap-3 min-w-0">
       <PlayerPhoto src={l.headshot} name={l.player} size={34} />
       <div className="min-w-0">
         <div className="text-[11px] text-slate-500"><span className="mr-2 rounded bg-[#7c3aed] px-1.5 py-0.5 text-[10px] font-bold text-white">NBA</span>{when(l.starts_at)}</div>
@@ -15,7 +15,7 @@ const Leg = ({ l, i, n }) => (
       </div>
     </div>
     <div className="min-w-0">
-      <div className="text-sm font-semibold text-white">Player {l.short}</div>
+      <div className="text-sm font-semibold text-white">Player {l.short}<span className="sm:hidden ml-1.5 text-xs font-normal text-slate-500">{l.game}</span></div>
       <div className="truncate text-sm text-slate-400">{l.player} {l.side} {l.line}</div>
     </div>
     <div className="text-right font-mono text-sm text-slate-300">{(l.p * 100).toFixed(1)}%</div>
