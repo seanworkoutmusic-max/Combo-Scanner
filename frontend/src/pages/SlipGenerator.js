@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { addPPSlip, getPPSlips, getPrizePicksProps, errMsg } from "../lib/api";
@@ -19,6 +19,7 @@ export default function SlipGenerator() {
   const [applied, setApplied] = useState(saved);
   const [open, setOpen] = useState(0);
   const { user, goTo } = useApp();
+  const betting = useRef(false);
   const [betTokens, setBetTokens] = useState(new Set());
   useEffect(() => {
     if (!user) return;
@@ -27,7 +28,9 @@ export default function SlipGenerator() {
 
   // Opening a slip in PrizePicks counts as betting it: track it and drop its picks from the generator.
   const onBet = async (e, s) => {
+    if (betting.current) return;
     if (!user) { e.preventDefault(); toast("Sign in to track slips in Bet Tracker"); goTo("account"); return; }
+    betting.current = true;
     try {
       await addPPSlip({ kind: s.type.kind, n: s.type.n, ev: s.ev, stake: SLIP_STAKE, link: slipLink(s),
         legs: s.legs.map((l) => ({ player: l.player, team: l.team, game: l.game, starts_at: l.starts_at, stat: l.id.split(":")[0], short: l.short,
@@ -36,6 +39,7 @@ export default function SlipGenerator() {
       setOpen(0);
       toast.success(`${s.type.label} tracked in Bet Tracker`);
     } catch (err) { toast.error(errMsg(err)); }
+    finally { betting.current = false; }
   };
 
   const load = async () => {

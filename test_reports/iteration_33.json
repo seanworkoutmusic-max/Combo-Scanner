@@ -1,0 +1,39 @@
+{
+  "summary": "Tested PrizePicks slip tracking end to end, backend and frontend. Backend: 6 of 7 pytest cases pass. Auth (401 on all 4 routes without a session), per-user scoping (user2 cannot list or delete user1's slip, gets 404), leg count != n returns 400, Pydantic returns 422 for stake 0, n=1 and a bad kind, delete followed by GET confirms removal, and the Zion NOP@SAC $10 2-pick power grades to won with payout 30 and actuals [19, 2]. settle() math is correct for power, flex and void shrink. Frontend: the slip card header shows EV plus a lucide link-icon box (slip-quick-bet-N) and no hit % text. The expanded footer has 'Bet on PrizePicks' (slip-open-N) and no stake input. Signed out: the click does not open PrizePicks, shows the toast 'Sign in to track slips in Bet Tracker' and goes to /account. Signed in (test_session_1): both buttons open the PrizePicks projections URL in a new tab, show the toast '3 Pick Power tracked in Bet Tracker', and POST /api/pp-slips with stake 20 and the correct stat keys. The picks then drop out (44 to 41 to 38 qualifying, no bet tokens left in any slip link) and stay excluded after reload. /bets: ppslip rows show newest first with the PrizePicks logo, 'N Pick Power', each leg line (graded legs green with the actual value), an 'N games' link, 6x/3x odds, EV, $20.00 stake, To win, and Pending or '$20.00 Won · ESPN'. Delete removes the row (toast, summary count 4 to 3, still gone after reload). Summary cards include slips (Bets 4, Record 1-0, Pending 3, Profit $20, ROI +200%). The In-game view loads. Regression: the type dropdown (9 options), All unders and Generate (5 Pick Flex) work. Not verified: Kalshi and PP rows mixed together, because no Kalshi bets exist in the DB right now; the sort code merges both lists by created_at.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/pp-slips/grade", "issue": "Returns 500 if any pending slip for the user has a game without ' @ ' (ValueError in grade_user's split), a stat key missing from the ESPN box (KeyError at st[l['stat']]), or a bad starts_at. POST /api/pp-slips accepts these values with no validation, so one bad slip blocks all grading for that user until it is deleted. Reproduced with game='BADGAME'. Fix: validate game/stat/starts_at in SlipLeg, or wrap each leg in try/except inside grade_user."},
+      {"endpoint": "settle()", "issue": "A flex slip whose payout equals the stake (for example 3-pick flex at 2/3, 1x) is labeled 'void'. On PrizePicks this is a 1x win (money back). The profit is still correct at $0 but it shows as 'Void' and is left out of Record."},
+      {"endpoint": "POST /api/pp-slips", "issue": "No dedupe. A double click, or clicking both quick-bet and Bet on PrizePicks on the expanded card 0 before the re-render, creates duplicate tracked slips."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PPSlipRow games link", "issue": "Shows '1 games' when there is one game; should say '1 game'.", "selector": "[data-testid^='ppslip-link-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Bet Tracker", "issues": ["The 'Stake per bet' $10 input sits next to PP slips that are fixed at $20, which could confuse users. Consider a hint that it applies only to Kalshi bets."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pp_slips_api.py", "/app/test_reports/pytest/pp_slips_results.xml"],
+  "action_items": [
+    "Make grade_user robust to malformed legs (validate SlipLeg.game as 'AAA @ BBB', stat in the allowed STATS keys, and starts_at as ISO), or catch errors per leg so one bad slip doesn't 500 the grade endpoint",
+    "Optional: label payout == stake on flex slips as a win/push rather than void",
+    "Optional: guard onBet against double submit (in-flight flag) or dedupe by token set on the backend",
+    "Optional: pluralize 'games' in PPSlipRow"
+  ],
+  "critical_code_review_comments": [
+    "pp_slips.grade_user: l['game'].split(' @ ') and st[l['stat']] are unguarded, which is how the grade 500 happens",
+    "SlipGenerator.onBet: the anchor opens PrizePicks even when the POST fails. That is acceptable, but the user only sees an error toast.",
+    "BetTracker summary tells slips from bets by b.kind. Kalshi bet docs have no 'kind' field today (checked bets.py); keep it that way or use an explicit type discriminator."
+  ],
+  "updated_files": ["/app/backend/tests/test_pp_slips_api.py"],
+  "success_rate": {"backend": "86% (6/7, the failure is the malformed-leg grade 500)", "frontend": "100%"},
+  "test_credentials": "test_session_1 (test-user-1). Temporary second user test-user-ppslip2 / test_session_ppslip2 was created via mongosh and deleted afterwards.",
+  "seed_data_creation": "None left behind. Deleted all pp_slips for test-user-1 (2 pre-existing test slips and 2 created in the UI; 1 was deleted through the UI) and for the temp user2, plus user2's user and session.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest -n 0 on tests/test_pp_slips_api.py. It needs the test_session_ppslip2 user to exist (create it via mongosh; see auth_testing.md). The ESPN grading case uses Zion NOP@SAC 2026-12-01T03:00Z. Kalshi and PP row mixing is still unverified because no Kalshi bets exist."
+}

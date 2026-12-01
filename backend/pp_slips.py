@@ -22,9 +22,9 @@ LegStatus = Literal["pending", "won", "lost", "push", "void"]
 class SlipLeg(BaseModel):
     player: str
     team: Optional[str] = None
-    game: str
-    starts_at: str
-    stat: str
+    game: str = Field(pattern=r"^[A-Z]{2,4} @ [A-Z]{2,4}$")
+    starts_at: datetime
+    stat: Literal["fieldGoalsAttempted", "threePointersAttempted", "twoPointersAttempted", "fieldGoalsMade"]
     short: str
     side: Literal["Over", "Under"]
     line: float
@@ -62,7 +62,7 @@ def settle(s):
         return "void", s["stake"]
     table = FLEX.get(n) if s["kind"] == "flex" and n >= 3 else {n: POWER[n]}
     payout = round(s["stake"] * table.get(hits, 0), 2)
-    return ("won" if payout > s["stake"] else "void" if payout == s["stake"] else "lost"), payout
+    return ("won" if payout >= s["stake"] else "lost"), payout
 
 
 async def grade_user(col, user_id):
@@ -74,7 +74,10 @@ async def grade_user(col, user_id):
             if l["status"] != "pending":
                 continue
             away, home = l["game"].split(" @ ")
-            date = datetime.fromisoformat(l["starts_at"].replace("Z", "+00:00")).astimezone(ET).strftime("%Y%m%d")
+            starts = l["starts_at"] if isinstance(l["starts_at"], datetime) else datetime.fromisoformat(str(l["starts_at"]).replace("Z", "+00:00"))
+            if starts.tzinfo is None:
+                starts = starts.replace(tzinfo=timezone.utc)
+            date = starts.astimezone(ET).strftime("%Y%m%d")
             k = (date, away, home)
             if k not in boxes:
                 try:
@@ -89,7 +92,9 @@ async def grade_user(col, user_id):
             if st is None:
                 l["status"] = "void"
             else:
-                v = st[l["stat"]]
+                v = st.get(l["stat"])
+                if v is None:
+                    continue
                 l["actual"] = v
                 l["status"] = "push" if v == l["line"] else "won" if (v > l["line"]) == (l["side"] == "Over") else "lost"
             changed = True
@@ -118,6 +123,10 @@ def make_router(db):
     async def add_slip(s: SlipIn, u=Depends(current_user)):
         if len(s.legs) != s.n:
             raise HTTPException(400, "Leg count doesn't match slip size")
+        tokens = sorted(l.token for l in s.legs)
+        for d in await col.find({"user_id": u["user_id"], "status": "pending"}, {"legs.token": 1}).to_list(500):
+            if sorted(l["token"] for l in d["legs"]) == tokens:
+                raise HTTPException(409, "This slip is already tracked")
         slip = Slip(**s.model_dump(), user_id=u["user_id"])
         res = await col.insert_one(slip.to_mongo())
         slip.id = str(res.inserted_id)

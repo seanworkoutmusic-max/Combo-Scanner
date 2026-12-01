@@ -141,7 +141,7 @@ export default function BetTracker() {
           <RefreshCw className={`h-3.5 w-3.5 ${grading ? "animate-spin" : ""}`} /> Grade from ESPN
         </button>
         <label className="flex items-center gap-2 text-sm text-slate-400">
-          Stake per bet
+          Kalshi stake
           <span className="flex items-center h-9 rounded-lg border border-slate-700 bg-[#0E0E0E] px-2.5 focus-within:border-white/60">
             <span className="text-slate-500 font-mono">$</span>
             <input data-testid="bet-stake-input" type="number" min="1" value={stake} onChange={(e) => onStake(e.target.value)}

@@ -27,7 +27,7 @@ export const PPSlipRow = ({ s, onDelete }) => {
       </td>
       <td className="py-3 px-4 text-sm font-semibold text-slate-300 whitespace-nowrap">
         <a data-testid={`ppslip-link-${s.id}`} href={s.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-white transition-colors">
-          {[...new Set(s.legs.map((l) => l.game))].length} games <ArrowUpRight className="h-3 w-3 text-slate-500" />
+          {((g) => `${g} game${g === 1 ? "" : "s"}`)(new Set(s.legs.map((l) => l.game)).size)} <ArrowUpRight className="h-3 w-3 text-slate-500" />
         </a>
       </td>
       <td className="py-3 px-4 text-right font-mono text-sm font-bold text-white">{slipMax(s)}x</td>

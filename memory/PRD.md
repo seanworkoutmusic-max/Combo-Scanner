@@ -157,3 +157,5 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Slip Generator (/slips, own sidebar tab): 3-pick PrizePicks Power slips from Optimizer picks; filters min edge, side (mixed/overs/unders), stat types, no repeat players (player used in only one slip across all slips); ranked by EV (win x 6 - 1); Open in PrizePicks link. Tested iteration_32.
 - Parlay Builder: no game lines, books DK + Fanatics only; NFL headshots via espn.nfl_headshots; NBA/NFL league logos.
 - Bet Tracker tab restored (/bets, /live); Performance moved into Account page.
+- Slip Generator: slip type dropdown (2-6 Power, 3-6 Flex, break-even % shown), all markets auto, quick-bet link icon per slip + "Bet on PrizePicks" in expanded card.
+- PrizePicks slip tracking (backend/pp_slips.py, /api/pp-slips, auth required, per user): opening a slip counts as bet, fixed $20 stake, picks removed from generator, rows mixed into Bet Tracker Today's bets, graded from ESPN box scores (void legs shrink slip). Tested iteration_33.
