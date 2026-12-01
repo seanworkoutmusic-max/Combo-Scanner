@@ -170,7 +170,9 @@ export default function Props({ settings, update, status }) {
       <div data-testid="sport-switch" className="flex items-center gap-6">
         {[["nba", "NBA"], ["nfl", "NFL"]].map(([k, l]) => (
           <button key={k} data-testid={`sport-${k}`} onClick={() => setSport(k)}
-            className={`pb-1.5 border-b-2 text-sm font-semibold transition-colors ${sport === k ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>{l}</button>
+            className={`flex items-center gap-2 pb-1.5 border-b-2 text-sm font-semibold transition-colors ${sport === k ? "border-white text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
+            <img src={`https://a.espncdn.com/i/teamlogos/leagues/500/${k}.png`} alt="" data-testid={`sport-${k}-logo`} className={`h-5 w-5 object-contain transition-opacity ${sport === k ? "" : "opacity-60"}`} />{l}
+          </button>
         ))}
       </div>
       <GameStrip games={games} game={game} setGame={setGame} />

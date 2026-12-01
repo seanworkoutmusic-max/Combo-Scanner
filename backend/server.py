@@ -453,7 +453,7 @@ async def props_game(code: str):
     if g["sport"] == "nba":
         asyncio.create_task(oddsblaze.warm())
     players = []
-    photos = await espn.headshots() if g["sport"] == "nba" else {}
+    photos = await (espn.headshots() if g["sport"] == "nba" else espn.nfl_headshots())
     for p in g["players"].values():
         markets = [{"label": lbl, "lines": p["markets"][lbl]} for lbl in kalshi_props.ORDER if lbl in p["markets"]]
         players.append({"key": p["key"], "name": p["name"], "team": p["team"], "markets": markets,

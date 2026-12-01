@@ -44,6 +44,35 @@ async def headshots(ttl=12 * 3600):
         return _cache["map"]
 
 
+NFL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
+_nfl = {"t": 0, "map": {}}
+_nfl_lock = asyncio.Lock()
+
+
+async def nfl_headshots(ttl=12 * 3600):
+    """norm_name -> {espn_id, headshot} for every NFL roster player."""
+    async with _nfl_lock:
+        if _nfl["map"] and time.time() - _nfl["t"] < ttl:
+            return _nfl["map"]
+        try:
+            async with httpx.AsyncClient(timeout=20) as client:
+                r = await client.get(f"{NFL}/teams")
+                r.raise_for_status()
+                teams = [t["team"]["id"] for t in r.json()["sports"][0]["leagues"][0]["teams"]]
+                rosters = await asyncio.gather(*[client.get(f"{NFL}/teams/{t}/roster") for t in teams], return_exceptions=True)
+            out = {}
+            for res in rosters:
+                if isinstance(res, Exception) or res.status_code != 200:
+                    continue
+                for grp in res.json().get("athletes", []):
+                    for a in grp.get("items", []):
+                        out[norm_name(a.get("fullName"))] = {"espn_id": a["id"], "headshot": (a.get("headshot") or {}).get("href")}
+            if out:
+                _nfl.update(t=time.time(), map=out)
+        except httpx.HTTPError as e:
+            logger.warning("ESPN NFL headshots failed: %s", e)
+        return _nfl["map"]
+
 
 STATS_URL = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
 _stats = {"t": 0, "rows": [], "season": None}
