@@ -8,6 +8,7 @@ import SharedBets from "./pages/SharedBets";
 import Login from "./pages/Login";
 import Props from "./pages/Props";
 import Account from "./pages/Account";
+import YourBets from "./pages/YourBets";
 import PrizePicksFga from "./pages/PrizePicksFga";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
@@ -23,8 +24,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "scanner", "/bets": "scanner", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "account" };
-const TAB_PATH = { scanner: "/kalshi", props: "/parlay", account: "/account", fga: "/fga" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "account" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", account: "/account", fga: "/fga" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -99,6 +100,8 @@ function App({ user, setUser }) {
             <Props settings={settings} update={update} status={status} />
           ) : tab === "sean" ? (
             <SharedBets />
+          ) : tab === "live" || tab === "bets" ? (
+            <YourBets initial={tab === "live" ? "live" : "bets"} />
           ) : tab === "fga" ? (
             <PrizePicksFga />
           ) : tab === "account" ? (
