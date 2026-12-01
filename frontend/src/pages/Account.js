@@ -83,12 +83,6 @@ export default function Account() {
             </button>
           )}
         </div>
-        {linked && (
-          <div data-testid="kalshi-balance" className="font-mono text-2xl font-bold text-white">
-            {acct.balance != null ? `$${acct.balance.toFixed(2)}` : <span className="text-sm text-red-400">{acct.balance_error}</span>}
-            <span className="ml-2 text-xs font-sans font-normal text-slate-500">available on Kalshi</span>
-          </div>
-        )}
         {acct && !linked && <LinkForm onLinked={onLinked} />}
       </div>
       </div>

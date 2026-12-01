@@ -79,7 +79,7 @@ export default function KalshiPortfolio() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <h2 data-testid="kp-title" className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-white">
-          <img src="/kalshi.png" alt="" className="h-6 w-6 rounded-md" /> Performance
+          Performance
         </h2>
         <button data-testid="kp-refresh-btn" onClick={load} disabled={loading}
           className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">

@@ -48,13 +48,7 @@ def make_router(db):
 
     @r.get("/account")
     async def account(u=Depends(current_user)):
-        out = public_user(u)
-        if out["kalshi_linked"]:
-            try:
-                out["balance"] = await kalshi_auth.balance(creds(u))
-            except (kalshi_auth.KalshiAuthError, httpx.HTTPError) as e:
-                out["balance_error"] = str(e)
-        return out
+        return public_user(u)
 
     @r.get("/portfolio")
     async def portfolio(u=Depends(current_user)):
