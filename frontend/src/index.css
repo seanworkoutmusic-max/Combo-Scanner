@@ -140,3 +140,16 @@ body {
 }
 .btn-gold:hover { filter: brightness(1.06); }
 .btn-gold:disabled { filter: grayscale(0.3) brightness(0.85); }
+
+/* White line tracing around the scanner box while it scans */
+.scan-trace {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 22 78;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+  animation: scan-trace 2.6s linear infinite;
+}
+@keyframes scan-trace { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { .scan-trace { animation: none; stroke-dasharray: none; opacity: 0.4; } }

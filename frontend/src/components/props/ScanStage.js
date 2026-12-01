@@ -80,7 +80,10 @@ export const ScanLoader = ({ progress }) => {
     return () => clearInterval(t);
   }, []);
   return (
-    <div data-testid="scanner-loading" className="py-20 flex flex-col items-center scan-fade-in">
+    <div data-testid="scanner-loading" className="relative py-20 flex flex-col items-center scan-fade-in">
+      <svg data-testid="scanner-trace" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        <rect x="0" y="0" width="100%" height="100%" rx="12" pathLength="100" className="scan-trace" />
+      </svg>
       <Loader2 data-testid="scanner-spinner" className="h-8 w-8 text-white animate-spin" />
       <div key={step} data-testid="scanner-loading-step" className="mt-5 text-sm text-slate-300 scan-fade-in">{STEPS[step]}</div>
       <p className="mt-2 text-xs font-mono text-slate-500">
