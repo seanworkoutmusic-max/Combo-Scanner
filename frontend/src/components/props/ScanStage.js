@@ -86,9 +86,6 @@ export const ScanLoader = ({ progress }) => {
       </svg>
       <Loader2 data-testid="scanner-spinner" className="h-8 w-8 text-white animate-spin" />
       <div key={step} data-testid="scanner-loading-step" className="mt-5 text-sm text-slate-300 scan-fade-in">{STEPS[step]}</div>
-      <p className="mt-2 text-xs font-mono text-slate-500">
-        {progress ? `${progress.done} of ${progress.total} ${progress.unit} priced · plays show up as soon as the first game lands` : "Usually 10–40 seconds"}
-      </p>
     </div>
   );
 };

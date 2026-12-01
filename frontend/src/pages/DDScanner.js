@@ -344,9 +344,6 @@ export default function DDScanner({ settings }) {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 data-testid="scanner-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight"><Search className="h-8 w-8 text-white" strokeWidth={2.5} /> Kalshi SGP Scanner</h1>
-          <p data-testid="scanner-updated" className="text-sm font-semibold text-white mt-1">
-            {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · ${shown.length === rows.length ? rows.length : `${shown.length} of ${rows.length}`} combos across ${data.games} game${data.games === 1 ? "" : "s"}` : loading ? "Pricing combos with Kalshi market makers…" : ""}
-          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {data?.players?.length > 0 && (
@@ -416,7 +413,7 @@ export default function DDScanner({ settings }) {
         </>)}
         {loading && rows.length > 0 && (
           <div data-testid="scanner-loading-more" className="flex items-center justify-center gap-2 border-t border-slate-800 py-3 text-xs text-slate-400">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Adding more combos as games finish pricing{progress ? ` · ${progress.done}/${progress.total} ${progress.unit}` : ""}…
+            <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Adding more combos as games finish pricing…
           </div>
         )}
         {data && !loading && rows.length > 0 && !shown.length && (
