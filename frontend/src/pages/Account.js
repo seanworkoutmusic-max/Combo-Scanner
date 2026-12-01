@@ -1,3 +1,4 @@
+import KalshiPortfolio from "./KalshiPortfolio";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { KeyRound, LogOut, Unlink, Loader2 } from "lucide-react";
@@ -55,7 +56,8 @@ export default function Account() {
   const linked = acct?.kalshi_linked;
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
+      <div className="space-y-6 max-w-2xl">
       <h1 data-testid="account-title" className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">Account</h1>
       <div className="flex items-center gap-4 rounded-xl border border-slate-800 bg-[#181818] p-5">
         {user?.picture ? <img src={user.picture} alt="" className="h-12 w-12 rounded-full" /> : <div className="h-12 w-12 rounded-full bg-slate-700" />}
@@ -89,6 +91,8 @@ export default function Account() {
         )}
         {acct && !linked && <LinkForm onLinked={onLinked} />}
       </div>
+      </div>
+      {linked && <div className="pt-4"><KalshiPortfolio /></div>}
     </div>
   );
 }

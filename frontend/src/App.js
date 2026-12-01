@@ -9,7 +9,6 @@ import Login from "./pages/Login";
 import Props from "./pages/Props";
 import Account from "./pages/Account";
 import PrizePicksFga from "./pages/PrizePicksFga";
-import KalshiPortfolio from "./pages/KalshiPortfolio";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
 import { getGames, getStatus, getMe, postSession, errMsg } from "./lib/api";
@@ -24,8 +23,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "scanner", "/bets": "scanner", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "portfolio" };
-const TAB_PATH = { scanner: "/kalshi", props: "/parlay", account: "/account", fga: "/fga", portfolio: "/portfolio" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "scanner", "/bets": "scanner", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "account" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", account: "/account", fga: "/fga" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -100,8 +99,6 @@ function App({ user, setUser }) {
             <Props settings={settings} update={update} status={status} />
           ) : tab === "sean" ? (
             <SharedBets />
-          ) : tab === "portfolio" ? (
-            <KalshiPortfolio />
           ) : tab === "fga" ? (
             <PrizePicksFga />
           ) : tab === "account" ? (

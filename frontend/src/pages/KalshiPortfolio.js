@@ -78,9 +78,9 @@ export default function KalshiPortfolio() {
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <h1 data-testid="kp-title" className="flex items-center gap-3 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-          <img src="/kalshi.png" alt="" className="h-8 w-8 rounded-md" /> Performance
-        </h1>
+        <h2 data-testid="kp-title" className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-white">
+          <img src="/kalshi.png" alt="" className="h-6 w-6 rounded-md" /> Performance
+        </h2>
         <button data-testid="kp-refresh-btn" onClick={load} disabled={loading}
           className="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 transition-colors">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
