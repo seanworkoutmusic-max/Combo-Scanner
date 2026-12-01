@@ -453,10 +453,6 @@ async def props_game(code: str):
     if g["sport"] == "nba":
         asyncio.create_task(oddsblaze.warm())
     players = []
-    if g["game_lines"]:
-        gl = [{"label": lbl, "lines": g["game_lines"][lbl]} for lbl in kalshi_props.GAME_ORDER if lbl in g["game_lines"]]
-        players.append({"key": "game", "name": "Game lines", "team": "", "markets": gl, "headshot": None, "is_game": True,
-                        "line_count": 10 ** 6})
     photos = await espn.headshots() if g["sport"] == "nba" else {}
     for p in g["players"].values():
         markets = [{"label": lbl, "lines": p["markets"][lbl]} for lbl in kalshi_props.ORDER if lbl in p["markets"]]
@@ -524,7 +520,7 @@ async def props_sgp(req: SlipReq):
         return {"prices": {}, "legs": [], "configured": oddsblaze.configured()}
     code, sport = legs[0][0], legs[0][1]
     away, home = games[code]["teams"]
-    books = {"dk", "fd", "fan", "mgm", "hr"}
+    books = {"dk", "fan"}
     obl = [x[2] for x in legs]
     sgp, straight = await asyncio.gather(oddsblaze.sgp_prices([(away, home, obl)], books=books, timeout=25, priority=True, league=sport),
                                          oddsblaze.leg_prices(away, home, obl, books=books, league=sport))
