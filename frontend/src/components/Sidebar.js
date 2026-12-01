@@ -1,4 +1,4 @@
-import { BookOpen, Crosshair, Search, Layers, UserRound } from "lucide-react";
+import { BookOpen, Crosshair, Search, Layers, Sparkles, UserRound } from "lucide-react";
 import { HowItWorks } from "./HowItWorks";
 
 const PrizePicksIcon = ({ className }) => <img src="/prizepicks.png" alt="" data-testid="nav-fga-logo" className={`${className} object-contain`} />;
@@ -8,6 +8,7 @@ const TABS = [
   { id: "props", label: "Parlay Builder", testid: "nav-tab-props", icon: Layers },
   { id: "bets", label: "Bet Tracker", testid: "nav-tab-bets", icon: Crosshair },
   { id: "fga", label: "Optimizer", testid: "nav-tab-fga", icon: PrizePicksIcon },
+  { id: "slips", label: "Slip Generator", testid: "nav-tab-slips", icon: Sparkles },
 ];
 const ACCOUNT = { id: "account", label: "Account", testid: "nav-tab-account", icon: UserRound };
 

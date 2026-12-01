@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Props from "./pages/Props";
 import Account from "./pages/Account";
 import YourBets from "./pages/YourBets";
+import SlipGenerator from "./pages/SlipGenerator";
 import PrizePicksFga from "./pages/PrizePicksFga";
 import { AppCtx } from "./lib/appContext";
 import { Loader2 } from "lucide-react";
@@ -24,8 +25,8 @@ const loadSettings = () => {
   }
 };
 
-const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/portfolio": "account" };
-const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", account: "/account", fga: "/fga" };
+const PATH_TAB = { "/sean": "sean", "/kalshi": "scanner", "/parlay": "props", "/live": "live", "/bets": "bets", "/performance": "scanner", "/results": "scanner", "/outliers": "scanner", "/injuries": "scanner", "/account": "account", "/fga": "fga", "/slips": "slips", "/portfolio": "account" };
+const TAB_PATH = { scanner: "/kalshi", props: "/parlay", live: "/live", bets: "/bets", account: "/account", fga: "/fga", slips: "/slips" };
 const pathTab = () => PATH_TAB[window.location.pathname.replace(/\/+$/, "")];
 
 const Splash = () => (
@@ -102,6 +103,8 @@ function App({ user, setUser }) {
             <SharedBets />
           ) : tab === "live" || tab === "bets" ? (
             <YourBets initial={tab === "live" ? "live" : "bets"} />
+          ) : tab === "slips" ? (
+            <SlipGenerator />
           ) : tab === "fga" ? (
             <PrizePicksFga />
           ) : tab === "account" ? (

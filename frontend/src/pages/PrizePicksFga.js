@@ -13,7 +13,7 @@ const pct = (p) => (p == null ? "—" : `${(p * 100).toFixed(1)}%`);
 const tip = (s) => (s ? new Date(s).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
 // Best side (or the forced side): Fanatics when it has the same line (devigged if both sides), else the model.
-const edgeOf = (f, m, only) => {
+export const edgeOf = (f, m, only) => {
   let sides, extra;
   if (f?.same_line) {
     sides = [["Over", f.fair_over ?? prob(f.over)], ["Under", f.fair_over != null ? 1 - f.fair_over : prob(f.under)]];
@@ -26,12 +26,12 @@ const edgeOf = (f, m, only) => {
   return best ? { side: best[0], p: best[1], edge: best[1] - BREAK_EVEN, ...extra } : null;
 };
 
-const tokenOf = (r, side) => {
+export const tokenOf = (r, side) => {
   const link = side === "Under" ? r.pp_under_link || r.pp_link?.replace("-o-", "-u-") : r.pp_link;
   return link ? decodeURIComponent(link.split("projections=")[1] || "") : null;
 };
 
-const STATS = [["fieldGoalsAttempted", "FGA", "field goals attempted"], ["threePointersAttempted", "3PA", "threes attempted"],
+export const STATS = [["fieldGoalsAttempted", "FGA", "field goals attempted"], ["threePointersAttempted", "3PA", "threes attempted"],
   ["twoPointersAttempted", "2PA", "twos attempted"], ["fieldGoalsMade", "FGM", "field goals made"]];
 const f1 = (p) => (p == null ? "—" : `${(p * 100).toFixed(1)}%`);
 // Hover text explaining how each projection was built.
