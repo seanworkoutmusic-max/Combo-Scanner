@@ -28,6 +28,7 @@ import bets  # noqa: E402
 import nhl  # noqa: E402
 import auth  # noqa: E402
 import kalshi_link  # noqa: E402
+import pp_slips  # noqa: E402
 import sgo  # noqa: E402
 import devig  # noqa: E402
 import pp_tracker  # noqa: E402
@@ -623,6 +624,7 @@ async def props_kalshi_quote(req: QuoteReq):
 
 api_router.include_router(bets.make_router(db))
 api_router.include_router(kalshi_link.make_router(db))
+api_router.include_router(pp_slips.make_router(db))
 app.include_router(auth.router)
 app.include_router(api_router)
 

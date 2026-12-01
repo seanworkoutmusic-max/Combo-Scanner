@@ -23,6 +23,10 @@ export const getScannerPlayer = (game, player) => axios.get(`${API}/scanner/play
 export const getScannerGames = () => axios.get(`${API}/scanner/games`).then((r) => r.data);
 export const getScannerBoard = (params) => axios.get(`${API}/scanner/board`, { params }).then((r) => r.data);
 export const fillScannerSgp = (body) => axios.post(`${API}/scanner/sgp-fill`, body).then((r) => r.data);
+export const getPPSlips = () => axios.get(`${API}/pp-slips`).then((r) => r.data);
+export const addPPSlip = (s) => axios.post(`${API}/pp-slips`, s).then((r) => r.data);
+export const gradePPSlips = () => axios.post(`${API}/pp-slips/grade`).then((r) => r.data);
+export const deletePPSlip = (id) => axios.delete(`${API}/pp-slips/${id}`).then((r) => r.data);
 export const getPrizePicksTracker = () => axios.get(`${API}/prizepicks/tracker`).then((r) => r.data);
 export const getPrizePicksProps = (stat) => axios.get(`${API}/prizepicks/${stat}`).then((r) => r.data);
 export const postSgp = (tickers) => axios.post(`${API}/props/sgp`, { tickers }).then((r) => r.data);

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
-import { getBets, gradeBets, deleteBet, errMsg } from "../lib/api";
+import { getBets, gradeBets, deleteBet, getPPSlips, gradePPSlips, deletePPSlip, errMsg } from "../lib/api";
+import { useApp } from "../lib/appContext";
+import { PPSlipRow, slipProfit } from "../components/props/PPSlipRow";
 import { kalshiComboUrl } from "../lib/slip";
 import { PlayerPhoto } from "../components/props/PlayerPhoto";
 import { GameLabel } from "../components/props/TeamLogo";
@@ -65,6 +67,8 @@ const BetRow = ({ b, live, onDelete }) => {
 
 export default function BetTracker() {
   const [bets, setBets] = useState(null);
+  const [slips, setSlips] = useState([]);
+  const { user } = useApp();
   const [stake, setStake] = useState(getStake());
 
   const [grading, setGrading] = useState(false);
@@ -73,14 +77,17 @@ export default function BetTracker() {
   const load = useCallback(async (manual = false) => {
     setGrading(true);
     try {
-      const g = await gradeBets().catch(() => null);
+      const [g, sg] = await Promise.all([gradeBets().catch(() => null), user ? gradePPSlips().catch(() => null) : null]);
       setLive(g?.live || {});
-      setBets(await getBets());
+      const [bs, ss] = await Promise.all([getBets(), user ? getPPSlips().catch(() => []) : []]);
+      setBets(bs);
+      setSlips(ss);
+      if (sg?.graded) toast.success(`Graded ${sg.graded} PrizePicks slip${sg.graded > 1 ? "s" : ""}`);
       if (g?.graded) toast.success(`Graded ${g.graded} bet${g.graded > 1 ? "s" : ""} from ESPN box scores`);
       else if (manual) toast(g ? (Object.keys(g.live || {}).length ? "Live stats updated" : "No live or finished games yet") : "ESPN unavailable, try again shortly");
     } catch (e) { toast.error(errMsg(e)); }
     finally { setGrading(false); }
-  }, []);
+  }, [user]);
   useEffect(() => { load(); }, [load]);
 
   const onStake = (v) => { setStake(v); if (Number(v) > 0) localStorage.setItem(STAKE_KEY, String(Number(v))); };
@@ -97,10 +104,16 @@ export default function BetTracker() {
     try { await deleteBet(b.id); setBets((xs) => xs.filter((x) => x.id !== b.id)); toast.success("Bet deleted"); } catch (e) { toast.error(errMsg(e)); }
   };
 
+  const onDeleteSlip = async (x) => {
+    try { await deletePPSlip(x.id); setSlips((xs) => xs.filter((y) => y.id !== x.id)); toast.success("Slip deleted"); } catch (e) { toast.error(errMsg(e)); }
+  };
+  const rows = useMemo(() => [...(bets || []).map((b) => ({ k: "bet", b })), ...slips.map((b) => ({ k: "pp", b }))]
+    .sort((a, b) => b.b.created_at.localeCompare(a.b.created_at)), [bets, slips]);
+
   const s = useMemo(() => {
-    const xs = bets || [];
+    const xs = [...(bets || []), ...slips];
     const settled = xs.filter((b) => b.status === "won" || b.status === "lost");
-    const pl = settled.reduce((a, b) => a + profit(b), 0);
+    const pl = settled.reduce((a, b) => a + (b.kind ? slipProfit(b) : profit(b)), 0);
     const risked = settled.reduce((a, b) => a + b.stake, 0);
     const evs = xs.filter((b) => b.ev != null);
     return {
@@ -108,7 +121,7 @@ export default function BetTracker() {
       record: `${xs.filter((b) => b.status === "won").length}-${xs.filter((b) => b.status === "lost").length}`,
       ev: evs.length ? evs.reduce((a, b) => a + b.ev, 0) / evs.length : null,
     };
-  }, [bets]);
+  }, [bets, slips]);
 
   return (
     <div className="space-y-6">
@@ -150,17 +163,18 @@ export default function BetTracker() {
         <table data-testid="bet-table" className="w-full min-w-[1100px]">
           <thead>
             <tr className="text-xs text-slate-400">
-              {["Added", "Bet", "Game", "Kalshi", "EV", "Stake", "To win", "Profit", ""].map((h, i) => (
+              {["Added", "Bet", "Game", "Odds", "EV", "Stake", "To win", "Profit", ""].map((h, i) => (
                 <th key={i} className={`py-3 px-4 font-semibold ${i < 3 ? "text-left" : "text-right"}`}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {(bets || []).map((b) => <BetRow key={b.id} b={b} live={live[b.id]} onDelete={onDelete} />)}
+            {rows.map(({ k, b }) => k === "pp" ? <PPSlipRow key={b.id} s={b} onDelete={onDeleteSlip} />
+              : <BetRow key={b.id} b={b} live={live[b.id]} onDelete={onDelete} />)}
           </tbody>
         </table>
-        {bets && !bets.length && (
-          <div data-testid="bet-empty" className="py-16 text-center text-sm text-slate-500">No bets tracked yet. Tap + next to a player on the TD Scanner to add one.</div>
+        {bets && !rows.length && (
+          <div data-testid="bet-empty" className="py-16 text-center text-sm text-slate-500">No bets tracked yet. Add combos from the scanner or bet a slip from the Slip Generator.</div>
         )}
       </div>
     </div>

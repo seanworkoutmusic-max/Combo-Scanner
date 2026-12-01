@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Link } from "lucide-react";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { payoutText, slipLink } from "../../lib/slips";
 
@@ -23,24 +23,33 @@ const Leg = ({ l, i, n }) => (
   </div>
 );
 
-export const SlipCard = ({ s, n, open, onToggle }) => (
+export const SlipCard = ({ s, n, open, onToggle, onBet }) => (
   <div data-testid={`slip-card-${n}`} className="overflow-hidden rounded-xl border border-slate-800 bg-[#0d0d0d] transition-colors hover:border-slate-700">
-    <button data-testid={`slip-toggle-${n}`} onClick={onToggle} className="flex w-full items-center gap-4 px-5 py-4 text-left">
-      <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
-      <img src="/prizepicks.png" alt="" className="h-8 w-8 object-contain" />
-      <span className="flex-1 font-semibold text-white">{s.type.label}</span>
-      <span className="hidden sm:block font-mono text-xs text-slate-500">all hit {(s.win * 100).toFixed(1)}%</span>
-      <span data-testid={`slip-ev-${n}`} className={`font-mono text-sm font-bold ${s.ev > 0 ? "text-emerald-400" : "text-red-400"}`}>{signed(s.ev)} EV</span>
-    </button>
+    <div className="flex items-center gap-4 pr-5">
+      <button data-testid={`slip-toggle-${n}`} onClick={onToggle} className="flex flex-1 items-center gap-4 pl-5 py-4 text-left">
+        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
+        <img src="/prizepicks.png" alt="" className="h-8 w-8 object-contain" />
+        <span className="flex-1 font-semibold text-white">{s.type.label}</span>
+        <span data-testid={`slip-ev-${n}`} className={`font-mono text-sm font-bold ${s.ev > 0 ? "text-emerald-400" : "text-red-400"}`}>{signed(s.ev)} EV</span>
+      </button>
+      <a data-testid={`slip-quick-bet-${n}`} href={slipLink(s)} target="_blank" rel="noreferrer" onClick={(e) => onBet(e, s)}
+        title="Bet on PrizePicks and track it ($20)"
+        className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-700 bg-[#121212] text-white hover:border-amber-300/70 hover:text-amber-200 hover:shadow-[0_0_14px_rgba(251,191,36,0.3)] transition-[border-color,color,box-shadow]">
+        <Link className="h-4 w-4" />
+      </a>
+    </div>
     {open && (
       <div className="scan-fade-in">
         {s.legs.map((l, i) => <Leg key={l.id} l={l} i={i} n={n} />)}
         <div className="flex items-center justify-between gap-3 border-t border-slate-800/70 px-5 py-3">
           <span data-testid={`slip-payout-${n}`} className="text-xs text-slate-500 whitespace-pre">Payout {payoutText(s.type)}</span>
-          <a data-testid={`slip-open-${n}`} href={slipLink(s)} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-white text-slate-950 text-xs font-semibold hover:bg-amber-200 transition-colors">
-            Open in PrizePicks <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex items-center gap-2">
+            <a data-testid={`slip-open-${n}`} href={slipLink(s)} target="_blank" rel="noreferrer" onClick={(e) => onBet(e, s)}
+              title="Opens PrizePicks and tracks this slip in Bet Tracker"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-white text-slate-950 text-xs font-semibold hover:bg-amber-200 transition-colors">
+              Bet on PrizePicks <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     )}
