@@ -32,7 +32,7 @@ export const BookOdds = ({ mode, odds, setOdds, prefix, kalshi }) => mode !== "s
         <span data-testid={`${prefix}-sgp-Kalshi`} className="font-mono text-sm font-semibold text-white">{kalshi}</span>
       </div>
     )}
-    {["DraftKings", "FanDuel", "Fanatics", "BetMGM", "Hard Rock"].map((b) => (
+    {["DraftKings", "Fanatics"].map((b) => (
       <div key={b} className="flex items-center justify-between rounded border border-slate-800/70 bg-[#0E0E0E] px-2 py-2.5">
         <BookName b={b} />
         <span data-testid={`${prefix}-sgp-${b}`} className={`font-mono text-sm font-semibold ${odds[b]?.price ? "text-white" : "text-slate-600"}`}>
