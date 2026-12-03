@@ -111,3 +111,6 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Injuries rows expand to projected starting 5 (headshots, NEW STARTER, est. usage bump from injured starter usage share, Kalshi 6+reb & 6+ast price in American odds)
 - "Kalshi combos to front-run" panel: POST /api/injuries/lines scans 6+reb & 6+ast Kalshi combos for the starters vs devigged OddsBlaze SGP avg; odds shown as American; Rescan lines button
 - Backlog: mobile horizontal scroll inside expanded panel; React hook deps cleanup
+
+## 2026-12-03
+- Fantasy Score tab (/fantasy, Trophy icon, pages/FantasyScore.js): NFL PrizePicks standard "Fantasy Score" lines (public api.prizepicks.com/projections, league_id=9, 2-min cache) vs projection from The Odds API americanfootball_nfl props (receptions, rec/rush/pass yds, pass TDs, INTs, anytime TD; regions=us, ~7 credits/game, 20-min cache). Per book: devig O/U, convert to mean (Poisson for counts, lognormal for rec/rush yds, normal for pass yds, -ln(1-p) for anytime TD), average books, score with PrizePicks NFL scoring. Endpoints GET /api/fantasy/games (free), GET /api/fantasy/board?events=ids&refresh=. Code backend/nfl_fantasy.py, tests backend/tests/test_nfl_fantasy.py. Scan is manual (credits).
