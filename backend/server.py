@@ -33,6 +33,7 @@ import sgo  # noqa: E402
 import devig  # noqa: E402
 import pp_tracker  # noqa: E402
 import bestbook  # noqa: E402
+import nfl_fantasy  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
@@ -311,6 +312,18 @@ async def injuries_lines(req: LineupReq):
 async def outliers_board(live: bool = False):
     """Fanatics NBA player-prop overs priced above every other book's same line."""
     return await outliers.scan(live)
+
+
+@api_router.get("/fantasy/games")
+async def fantasy_games():
+    """Upcoming NFL games with PrizePicks Fantasy Score lines (no Odds API credits)."""
+    return await nfl_fantasy.games()
+
+
+@api_router.get("/fantasy/board")
+async def fantasy_board(events: Optional[str] = None, refresh: bool = False):
+    """PrizePicks NFL Fantasy Score lines vs sportsbook-implied projections. events = comma-separated Odds API event ids."""
+    return await nfl_fantasy.board(set(events.split(",")) if events else None, force=refresh)
 
 
 @api_router.get("/scanner/games")

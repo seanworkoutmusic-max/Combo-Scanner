@@ -159,3 +159,6 @@ EV software that devigs Kalshi combos for double-doubles and triple-doubles (10+
 - Bet Tracker tab restored (/bets, /live); Performance moved into Account page.
 - Slip Generator: slip type dropdown (2-6 Power, 3-6 Flex, break-even % shown), all markets auto, quick-bet link icon per slip + "Bet on PrizePicks" in expanded card.
 - PrizePicks slip tracking (backend/pp_slips.py, /api/pp-slips, auth required, per user): opening a slip counts as bet, fixed $20 stake, picks removed from generator, rows mixed into Bet Tracker Today's bets, graded from ESPN box scores (void legs shrink slip). Tested iteration_33.
+
+## 2026-12-03
+- Fantasy Score tab (/fantasy, Trophy icon, pages/FantasyScore.js): NFL PrizePicks standard "Fantasy Score" lines (public api.prizepicks.com/projections, league_id=9, 2-min cache) vs projection from The Odds API americanfootball_nfl props (receptions, rec/rush/pass yds, pass TDs, INTs, anytime TD; regions=us, ~7 credits/game, 20-min cache). Per book: devig O/U, convert to mean (Poisson for counts, lognormal for rec/rush yds, normal for pass yds, -ln(1-p) for anytime TD), average books, score with PrizePicks NFL scoring. Endpoints GET /api/fantasy/games (free), GET /api/fantasy/board?events=ids&refresh=. Code backend/nfl_fantasy.py, tests backend/tests/test_nfl_fantasy.py. Scan is manual (credits).

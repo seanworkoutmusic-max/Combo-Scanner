@@ -34,6 +34,8 @@ export const getLiveTracker = (params) => axios.get(`${API}/live-tracker`, { par
 export const gradeBets = () => axios.post(`${API}/bets/grade`).then((r) => r.data);
 export const getBets = () => axios.get(`${API}/bets`).then((r) => r.data);
 export const getAllBets = () => axios.get(`${API}/bets/all`).then((r) => r.data);
+export const getFantasyGames = () => axios.get(`${API}/fantasy/games`).then((r) => r.data);
+export const getFantasyBoard = (params) => axios.get(`${API}/fantasy/board`, { params }).then((r) => r.data);
 export const getOutliers = (live) => axios.get(`${API}/outliers`, { params: { live: live || undefined } }).then((r) => r.data);
 export const getInjuries = () => axios.get(`${API}/injuries`).then((r) => r.data);
 export const postInjuryLines = (body) => axios.post(`${API}/injuries/lines`, body).then((r) => r.data);
